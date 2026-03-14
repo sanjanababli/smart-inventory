@@ -1,6 +1,12 @@
 import { HTTP_STATUS } from "../constants/httpStatus.js";
 import { ApiError } from "../utils/ApiError.js";
-import { registerUser, loginUser } from "../services/auth.service.js";
+import {
+  registerUser,
+  verifyRegistrationOtp,
+  loginUser,
+  forgotPassword as forgotPasswordService,
+  resetPassword as resetPasswordService
+} from "../services/auth.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { User } from "../models/User.js";
 
@@ -13,6 +19,20 @@ export const register = asyncHandler(async (req, res) => {
 
   const result = await registerUser({ ...req.body, role: "owner" });
   res.status(HTTP_STATUS.CREATED).json(result);
+});
+
+export const verifyOtp = asyncHandler(async (req, res) => {
+  const { email, otp } = req.body;
+
+  if (!email || !otp) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Email and OTP are required");
+  }
+
+  const user = await verifyRegistrationOtp({ email, otp });
+  res.status(HTTP_STATUS.OK).json({
+    message: "Registration complete. You can log in now.",
+    data: user
+  });
 });
 
 export const registerStaff = asyncHandler(async (req, res) => {
@@ -64,6 +84,38 @@ export const login = asyncHandler(async (req, res) => {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Email and password are required");
   }
 
-  const result = await loginUser(req.body);
+  const result = await loginUser({ email, password });
   res.status(HTTP_STATUS.OK).json(result);
+});
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Email is required");
+  }
+
+  const result = await forgotPasswordService(email);
+  res.status(HTTP_STATUS.OK).json(result);
+});
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { email, otp, newPassword } = req.body;
+
+  if (!email || !otp || !newPassword) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Email, OTP, and new password are required");
+  }
+
+  const result = await resetPasswordService({ email, otp, newPassword });
+  res.status(HTTP_STATUS.OK).json(result);
+});
+
+export const getMe = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "User not found");
+  }
+  res.status(HTTP_STATUS.OK).json({
+    data: sanitizeUser(user)
+  });
 });

@@ -88,7 +88,11 @@ const LoginPage = ({ setCurrentPage }) => {
           </div>
 
           <div className="forgot-row">
-            <button type="button" className="forgot-btn">
+            <button
+              type="button"
+              className="forgot-btn"
+              onClick={() => setCurrentPage("forgot-password")}
+            >
               Forgot password?
             </button>
           </div>

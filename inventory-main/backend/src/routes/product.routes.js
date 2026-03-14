@@ -5,7 +5,8 @@ import {
   getProduct,
   getProductByBarcode,
   updateProduct,
-  deleteProduct
+  deleteProduct,
+  updateProductStockByBarcode
 } from "../controllers/product.controller.js";
 import { protect } from "../middleware/protect.js";
 import { authorize } from "../middleware/authorize.js";
@@ -15,6 +16,7 @@ const router = Router();
 
 router.use(protect);
 router.use(authorize("owner", "admin"));
+router.patch("/stock/barcode", updateProductStockByBarcode);
 router.post("/", createProduct);
 router.get("/", getProducts);
 router.get("/barcode/:barcode", getProductByBarcode);

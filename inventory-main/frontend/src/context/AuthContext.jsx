@@ -45,6 +45,42 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const verifyRegistrationOtp = async ({ email, otp }) => {
+    try {
+      await authAPI.verifyRegistrationOtp({ email, otp });
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || "OTP verification failed"
+      };
+    }
+  };
+
+  const forgotPassword = async (email) => {
+    try {
+      const response = await authAPI.forgotPassword(email);
+      return { success: true, message: response.data.message };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || "Forgot password request failed"
+      };
+    }
+  };
+
+  const resetPassword = async ({ email, otp, newPassword }) => {
+    try {
+      const response = await authAPI.resetPassword({ email, otp, newPassword });
+      return { success: true, message: response.data.message };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || "Password reset failed"
+      };
+    }
+  };
+
   const logout = () => {
     window.localStorage.removeItem(TOKEN_KEY);
     window.localStorage.removeItem(USER_KEY);
@@ -60,6 +96,9 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: Boolean(token),
         login,
         register,
+        verifyRegistrationOtp,
+        forgotPassword,
+        resetPassword,
         logout
       }}
     >

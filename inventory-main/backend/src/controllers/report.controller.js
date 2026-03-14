@@ -4,7 +4,11 @@ import {
   getDailySalesReport,
   getMonthlySalesReport,
   getTopProductsReport,
-  getTotalProfitReport
+  getTotalProfitReport,
+  getWeeklyProfitReport,
+  getItemWiseSalesForDate,
+  getCategoryProfitReport,
+  getLowStockPurchaseOrdersReport
 } from "../services/report.service.js";
 
 export const dailySalesReport = asyncHandler(async (_req, res) => {
@@ -29,5 +33,26 @@ export const topProductsReport = asyncHandler(async (_req, res) => {
 
 export const totalProfitReport = asyncHandler(async (_req, res) => {
   const data = await getTotalProfitReport();
+  res.status(HTTP_STATUS.OK).json({ data });
+});
+
+export const weeklyProfitReport = asyncHandler(async (_req, res) => {
+  const data = await getWeeklyProfitReport();
+  res.status(HTTP_STATUS.OK).json({ data });
+});
+
+export const itemWiseSalesReport = asyncHandler(async (req, res) => {
+  const { date, period } = req.query;
+  const data = await getItemWiseSalesForDate(date, period);
+  res.status(HTTP_STATUS.OK).json({ data });
+});
+
+export const categoryProfitReport = asyncHandler(async (_req, res) => {
+  const data = await getCategoryProfitReport();
+  res.status(HTTP_STATUS.OK).json({ data });
+});
+
+export const lowStockPurchaseOrdersReport = asyncHandler(async (_req, res) => {
+  const data = await getLowStockPurchaseOrdersReport();
   res.status(HTTP_STATUS.OK).json({ data });
 });

@@ -33,9 +33,12 @@ API.interceptors.response.use(
 
 export const authAPI = {
   register: (payload) => API.post("/auth/register", payload),
+  verifyRegistrationOtp: (payload) => API.post("/auth/register/verify-otp", payload),
   login: (email, password) => API.post("/auth/login", { email, password }),
   registerStaff: (payload) => API.post("/auth/register-staff", payload),
-  deregisterStaff: (payload) => API.delete("/auth/deregister-staff", { data: payload })
+  deregisterStaff: (payload) => API.delete("/auth/deregister-staff", { data: payload }),
+  forgotPassword: (email) => API.post("/auth/forgot-password", { email }),
+  resetPassword: (payload) => API.post("/auth/reset-password", payload)
 };
 
 export const inventoryAPI = {
@@ -47,4 +50,18 @@ export const productsAPI = {
   create: (payload) => API.post("/products", payload),
   update: (id, payload) => API.patch(`/products/${id}`, payload),
   remove: (id) => API.delete(`/products/${id}`)
+};
+
+export const purchaseOrderAPI = {
+  list: () => API.get("/purchase-orders"),
+  generate: (productIds) => API.post("/purchase-orders/generate", { productIds }),
+  downloadPdf: (id) =>
+    API.get(`/purchase-orders/${id}/pdf`, {
+      responseType: "blob"
+    })
+};
+
+export const vendorAPI = {
+  list: () => API.get("/vendors"),
+  create: (payload) => API.post("/vendors", payload)
 };

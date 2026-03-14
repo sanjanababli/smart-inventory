@@ -39,6 +39,21 @@ const productSchema = new mongoose.Schema(
       required: true,
       unique: true,
       trim: true
+    },
+    vendorName: {
+      type: String,
+      default: "TAXAS",
+      trim: true
+    },
+    vendorEmail: {
+      type: String,
+      default: "pratrnerli@gmail.com",
+      trim: true
+    },
+    vendorAddress: {
+      type: String,
+      default: "belgavi",
+      trim: true
     }
   },
   {

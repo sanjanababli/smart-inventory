@@ -36,16 +36,25 @@ const SalesPage = ({ setCurrentPage }) => {
     }
   };
 
-  const formatDate = (dateString) => {
-    if (!dateString) return "N/A";
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString; // Fallback to raw string if invalid
-    return date.toLocaleString("en-IN", {
-      day: '2-digit', month: 'short', year: 'numeric',
-      hour: '2-digit', minute: '2-digit'
-    });
-  };
+  const formatDate = (dateValue) => {
+  if (!dateValue) return "N/A";
 
+  // Handle MongoDB extended JSON
+  if (typeof dateValue === "object" && dateValue.$date) {
+    dateValue = dateValue.$date;
+  }
+
+  const date = new Date(dateValue);
+  if (isNaN(date.getTime())) return "Invalid date";
+
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
   return (
     <div className="db-root">
       {/* SIDEBAR */}
@@ -83,7 +92,11 @@ const SalesPage = ({ setCurrentPage }) => {
             <span className="db-nav-icon">🚪</span><span>Logout</span>
           </button>
         </nav>
-        <div className="db-user-pill">
+        <div 
+          className="db-user-pill" 
+          onClick={() => setCurrentPage("profile")}
+          style={{ cursor: "pointer" }}
+        >
           <div className="db-avatar">{user?.name?.[0]?.toUpperCase() || "U"}</div>
           <div>
             <div className="db-user-name">{user?.name || "User"}</div>
@@ -140,7 +153,7 @@ const SalesPage = ({ setCurrentPage }) => {
                         >
                           <td style={{ fontWeight: "600", color: "#a78bfa" }}>#{sale.billNumber}</td>
                           <td style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.85rem" }}>
-                            {formatDate(sale.date)}
+                           {formatDate(sale.date)}
                           </td>
                           <td style={{ fontWeight: "600", color: "#34d399" }}>₹{(sale.totalAmount || 0).toLocaleString("en-IN")}</td>
                           <td style={{ color: "rgba(52,211,153,0.8)" }}>₹{(sale.totalProfit || 0).toLocaleString("en-IN")}</td>

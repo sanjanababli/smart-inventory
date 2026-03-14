@@ -7,7 +7,10 @@ const emptyForm = {
   cost: "",
   stock: "",
   threshold: "",
-  barcode: ""
+  barcode: "",
+  vendorName: "TAXAS",
+  vendorEmail: "pratrnerli@gmail.com",
+  vendorAddress: "belgavi"
 };
 
 const ProductForm = ({ selectedProduct, onSubmit, onCancel, isOpen, onClose }) => {
@@ -25,7 +28,10 @@ const ProductForm = ({ selectedProduct, onSubmit, onCancel, isOpen, onClose }) =
         cost: selectedProduct.cost,
         stock: selectedProduct.stock,
         threshold: selectedProduct.threshold,
-        barcode: selectedProduct.barcode
+        barcode: selectedProduct.barcode,
+        vendorName: selectedProduct.vendorName || "TAXAS",
+        vendorEmail: selectedProduct.vendorEmail || "pratrnerli@gmail.com",
+        vendorAddress: selectedProduct.vendorAddress || "belgavi"
       });
       return;
     }
@@ -173,6 +179,40 @@ const ProductForm = ({ selectedProduct, onSubmit, onCancel, isOpen, onClose }) =
               value={formData.threshold}
               onChange={handleChange}
               required
+            />
+          </div>
+
+          <div className="pp-form-group">
+            <label className="pp-form-label">Vendor Name</label>
+            <input
+              className="pp-form-input"
+              name="vendorName"
+              placeholder="e.g. TAXAS"
+              value={formData.vendorName}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="pp-form-group">
+            <label className="pp-form-label">Vendor Email</label>
+            <input
+              className="pp-form-input"
+              name="vendorEmail"
+              type="email"
+              placeholder="e.g. pratrnerli@gmail.com"
+              value={formData.vendorEmail}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="pp-form-group full-width">
+            <label className="pp-form-label">Vendor Address</label>
+            <input
+              className="pp-form-input"
+              name="vendorAddress"
+              placeholder="e.g. belgavi"
+              value={formData.vendorAddress}
+              onChange={handleChange}
             />
           </div>
 

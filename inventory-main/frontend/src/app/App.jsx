@@ -10,17 +10,19 @@ import RegisterPage from "../pages/RegisterPage.jsx";
 import SalesPage from "../pages/SalesPage.jsx";
 import ReportsPage from "../pages/ReportsPage.jsx";
 import StaffRegistrationPage from "../pages/StaffRegistrationPage.jsx";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage.jsx";
+import ProfilePage from "../pages/ProfilePage.jsx";
 
 const App = () => {
   const { isAuthenticated } = useAuth();
   const [currentPage, setCurrentPage] = useState(isAuthenticated ? "dashboard" : "login");
 
   useEffect(() => {
-    if (!isAuthenticated && currentPage !== "register") {
+    if (!isAuthenticated && !["register", "forgot-password"].includes(currentPage)) {
       setCurrentPage("login");
     }
 
-    if (isAuthenticated && (currentPage === "login" || currentPage === "register")) {
+    if (isAuthenticated && (currentPage === "login" || currentPage === "register" || currentPage === "forgot-password")) {
       setCurrentPage("dashboard");
     }
   }, [currentPage, isAuthenticated]);
@@ -28,6 +30,10 @@ const App = () => {
   const renderPage = () => {
     if (!isAuthenticated && currentPage === "register") {
       return <RegisterPage setCurrentPage={setCurrentPage} />;
+    }
+
+    if (!isAuthenticated && currentPage === "forgot-password") {
+      return <ForgotPasswordPage setCurrentPage={setCurrentPage} />;
     }
 
     if (!isAuthenticated) {
@@ -56,6 +62,10 @@ const App = () => {
 
     if (currentPage === "staff") {
       return <StaffRegistrationPage setCurrentPage={setCurrentPage} />;
+    }
+
+    if (currentPage === "profile") {
+      return <ProfilePage setCurrentPage={setCurrentPage} />;
     }
 
     return <DashboardPage setCurrentPage={setCurrentPage} />;

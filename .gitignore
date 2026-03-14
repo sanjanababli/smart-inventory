@@ -1,0 +1,15 @@
+# Temporary files
+*.patch
+*.txt
+*.zip
+
+# Reference folders
+inventory-reference/
+reference_repo/
+diff-repo/
+inventory-reference/
+node_modules/
+.env
+
+# MacOS
+.DS_Store

@@ -15,7 +15,7 @@ const findProductById = async (id) => {
 };
 
 export const createProduct = asyncHandler(async (req, res) => {
-  const { name, category, price, cost, stock, threshold, barcode } = req.body;
+  const { name, category, price, cost, stock, threshold, barcode, vendorName, vendorEmail, vendorAddress } = req.body;
 
   if (
     !name ||
@@ -45,7 +45,10 @@ export const createProduct = asyncHandler(async (req, res) => {
     cost,
     stock,
     threshold,
-    barcode
+    barcode,
+    vendorName: vendorName || "TAXAS",
+    vendorEmail: vendorEmail || "pratrnerli@gmail.com",
+    vendorAddress: vendorAddress || "belgavi"
   });
 
   await syncStockAlert(product);
@@ -133,4 +136,31 @@ export const deleteProduct = asyncHandler(async (req, res) => {
   await findProductById(req.params.id);
   await Product.findByIdAndDelete(req.params.id);
   res.status(HTTP_STATUS.NO_CONTENT).send();
+});
+
+export const updateProductStockByBarcode = asyncHandler(async (req, res) => {
+  const { barcode, count } = req.body;
+
+  if (!barcode || count === undefined) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Barcode and count are required");
+  }
+
+  const product = await Product.findOne({ barcode: barcode.trim() });
+
+  if (!product) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "Product not found");
+  }
+
+  product.stock += count;
+  await product.save();
+  
+  // Sync stock alert if necessary
+  try {
+    const { syncStockAlert } = await import("../services/stockAlert.service.js");
+    await syncStockAlert(product);
+  } catch (error) {
+    console.error("Stock alert sync failed:", error);
+  }
+
+  res.status(HTTP_STATUS.OK).json({ data: product });
 });

@@ -10,6 +10,7 @@ const BillingPage = ({ setCurrentPage }) => {
   const [isScanning, setIsScanning] = useState(false);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [billData, setBillData] = useState(null);
+  const [scanSuccess, setScanSuccess] = useState(false);
 
   const handleScan = async (event) => {
     event.preventDefault();
@@ -47,6 +48,8 @@ const BillingPage = ({ setCurrentPage }) => {
       });
 
       setBarcode("");
+      setScanSuccess(true);
+      setTimeout(() => setScanSuccess(false), 800);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Scan failed");
     } finally {
@@ -128,7 +131,11 @@ const BillingPage = ({ setCurrentPage }) => {
             <span className="db-nav-icon">🚪</span><span>Logout</span>
           </button>
         </nav>
-        <div className="db-user-pill">
+        <div 
+          className="db-user-pill" 
+          onClick={() => setCurrentPage("profile")}
+          style={{ cursor: "pointer" }}
+        >
           <div className="db-avatar">{user?.name?.[0]?.toUpperCase() || "U"}</div>
           <div>
             <div className="db-user-name">{user?.name || "User"}</div>
@@ -149,28 +156,30 @@ const BillingPage = ({ setCurrentPage }) => {
         </div>
 
         {/* SCANNER BAR */}
-        <div className="db-glass-panel" style={{ marginBottom: "1.5rem", padding: "1rem 1.5rem" }}>
-          <form className="pp-search-wrap" onSubmit={handleScan} style={{ maxWidth: "100%" }}>
-            <span className="pp-search-icon">🏷️</span>
+        <div className={`db-scanner-container ${scanSuccess ? 'scan-feedback-pulse' : ''}`} style={{ marginBottom: "2rem" }}>
+          <form className="db-scanner-input-wrap" onSubmit={handleScan}>
+            <span className="db-scanner-icon">🏷️</span>
             <input
-              className="pp-search-input"
+              className="db-scanner-input"
               value={barcode}
               onChange={(event) => setBarcode(event.target.value)}
               placeholder="Scan or type barcode here..."
-              style={{ flex: 1 }}
               autoFocus
             />
             <button 
               type="submit" 
               className="pp-btn-primary" 
               disabled={isScanning}
-              style={{ marginLeft: "1rem", whiteSpace: "nowrap" }}
+              style={{ minWidth: "140px" }}
             >
-              {isScanning ? "Scanning..." : "Add To Cart"}
+              {isScanning ? "Processing..." : "Add Item"}
             </button>
           </form>
-          {error && <div className="pp-form-error" style={{ marginTop: "1rem" }}>{error}</div>}
+          <div className={`db-scanner-status ${isScanning ? 'active' : ''}`}>
+             <div className="db-scanner-success-ring"></div>
+          </div>
         </div>
+        {error && <div className="glass-error" style={{ marginBottom: "1.5rem" }}>{error}</div>}
 
         {/* CART & SUMMARY ROW */}
         <div className="db-charts-row" style={{ alignItems: "flex-start", marginBottom: "1.5rem" }}>

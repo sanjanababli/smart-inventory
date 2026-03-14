@@ -96,7 +96,11 @@ const StaffRegistrationPage = ({ setCurrentPage }) => {
             <span className="db-nav-icon">🚪</span><span>Logout</span>
           </button>
         </nav>
-        <div className="db-user-pill">
+        <div 
+          className="db-user-pill" 
+          onClick={() => setCurrentPage("profile")}
+          style={{ cursor: "pointer" }}
+        >
           <div className="db-avatar">{user?.name?.[0]?.toUpperCase() || "U"}</div>
           <div>
             <div className="db-user-name">{user?.name || "User"}</div>

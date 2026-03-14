@@ -40,6 +40,10 @@ const stockAlertSchema = new mongoose.Schema(
     resolvedAt: {
       type: Date,
       default: null
+    },
+    emailSent: {
+      type: Boolean,
+      default: false
     }
   },
   {

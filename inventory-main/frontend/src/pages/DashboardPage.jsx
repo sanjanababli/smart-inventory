@@ -5,8 +5,69 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell
 } from "recharts";
+import {
+  fetchLowStockPurchaseOrdersReport,
+  fetchGeneratedPurchaseOrders,
+  generatePurchaseOrders,
+  downloadPurchaseOrderPdf
+} from "../features/reports/services/reportsApi.js";
 
 // ── helpers ────────────────────────────────────────────────────────────────
+
+const formatCurrency = (value) => Number(value ?? 0).toFixed(2);
+
+const normalizePurchaseOrder = (purchaseOrder) => {
+  const vendorGroupsSource = purchaseOrder.vendorGroups ?? [
+    {
+      vendorEmail: purchaseOrder.vendorEmail,
+      vendorName: purchaseOrder.vendorName,
+      vendorAddress: purchaseOrder.vendorAddress,
+      finalAmount: purchaseOrder.finalAmount,
+      products: purchaseOrder.items?.map((item) => ({
+        productId: item.productId,
+        productName: item.productName,
+        barcode: item.barcode,
+        cost: item.unitPrice,
+        recommendedOrderQuantity: item.requiredStock,
+        lineAmount: item.lineAmount
+      })) ?? []
+    }
+  ];
+
+  const normalizedVendorGroups = vendorGroupsSource.map((vendorGroup) => {
+    const normalizedProducts = (vendorGroup.products ?? []).map((product) => {
+      const quantity = Number(product.recommendedOrderQuantity ?? 0);
+      const cost = Number(product.cost ?? 0);
+      const lineAmount = Number(product.lineAmount ?? quantity * cost);
+
+      return {
+        ...product,
+        cost,
+        recommendedOrderQuantity: quantity,
+        lineAmount
+      };
+    });
+
+    const finalAmount = Number(
+      vendorGroup.finalAmount ?? normalizedProducts.reduce((total, product) => total + product.lineAmount, 0)
+    );
+
+    return {
+      ...vendorGroup,
+      products: normalizedProducts,
+      finalAmount
+    };
+  });
+
+  return {
+    ...purchaseOrder,
+    generatedAt: purchaseOrder.generatedAt ?? purchaseOrder.createdAt,
+    vendorGroups: normalizedVendorGroups,
+    finalAmount: Number(
+      purchaseOrder.finalAmount ?? normalizedVendorGroups.reduce((total, vendorGroup) => total + vendorGroup.finalAmount, 0)
+    )
+  };
+};
 
 const groupByDay = (sales) => {
   const map = {};
@@ -87,9 +148,31 @@ const DashboardPage = ({ setCurrentPage }) => {
   const [sales,    setSales]    = useState([]);
   const [products, setProducts] = useState([]);
   const [loading,  setLoading]  = useState(true);
- 
+
+  // New states for PO Builder
+  const [lowStockPurchaseOrders, setLowStockPurchaseOrders] = useState([]);
+  const [selectedPoProducts, setSelectedPoProducts] = useState({});
+  const [showPoBuilder, setShowPoBuilder] = useState(false);
+  const [showSavedPos, setShowSavedPos] = useState(false);
+  const [savedPurchaseOrders, setSavedPurchaseOrders] = useState([]);
+  const [poError, setPoError] = useState("");
+  const [poSuccess, setPoSuccess] = useState("");
+
   const isPrivileged = user?.role === "owner" || user?.role === "admin";
- 
+
+  const loadPurchaseOrderData = async () => {
+    try {
+      const [lowStockPoData, generatedPoData] = await Promise.all([
+        fetchLowStockPurchaseOrdersReport(),
+        fetchGeneratedPurchaseOrders()
+      ]);
+      setLowStockPurchaseOrders(lowStockPoData || []);
+      setSavedPurchaseOrders((generatedPoData || []).map(normalizePurchaseOrder));
+    } catch (e) {
+      console.error("Failed to load PO data:", e);
+    }
+  };
+
   useEffect(() => {
     const load = async () => {
       try {
@@ -98,21 +181,83 @@ const DashboardPage = ({ setCurrentPage }) => {
           API.get("/products"),
         ]);
         
-        // Backend returns { data: [...] }
         setSales(salesRes.data?.data || []);
         setProducts(productsRes.data?.data || []);
+        if (isPrivileged) await loadPurchaseOrderData();
       } catch (e) {
-        console.error("Dashboard fetch error details:", {
-          message: e.message,
-          response: e.response?.data
-        });
+        console.error("Dashboard fetch error:", e);
       } finally {
         setLoading(false);
       }
     };
     load();
-  }, []);
+  }, [isPrivileged]);
  
+  useEffect(() => {
+    const initialSelections = lowStockPurchaseOrders.reduce((selectionMap, vendorGroup) => {
+      vendorGroup.products.forEach((product) => {
+        selectionMap[product.productId] = false;
+      });
+      return selectionMap;
+    }, {});
+    setSelectedPoProducts(initialSelections);
+  }, [lowStockPurchaseOrders]);
+
+  const handleSelectAllPoProducts = (isChecked) => {
+    const nextSelectionState = lowStockPurchaseOrders.reduce((selectionMap, vendorGroup) => {
+      vendorGroup.products.forEach((product) => {
+        selectionMap[product.productId] = isChecked;
+      });
+      return selectionMap;
+    }, {});
+    setSelectedPoProducts(nextSelectionState);
+  };
+
+  const handleTogglePoProduct = (productId) => {
+    setSelectedPoProducts((current) => ({
+      ...current,
+      [productId]: !current[productId]
+    }));
+  };
+
+  const handleGeneratePurchaseOrder = async () => {
+    setPoError("");
+    setPoSuccess("");
+
+    const selectedProductIds = Object.entries(selectedPoProducts)
+      .filter(([_, isSelected]) => isSelected)
+      .map(([id]) => id);
+
+    if (!selectedProductIds.length) {
+      setPoError("Select at least one product to generate a purchase order.");
+      return;
+    }
+
+    try {
+      const result = await generatePurchaseOrders(selectedProductIds);
+      await loadPurchaseOrderData();
+      setPoSuccess(result.message || "Purchase orders generated and emailed successfully.");
+      setShowPoBuilder(false);
+      setSelectedPoProducts({});
+    } catch (e) {
+      setPoError(e.response?.data?.message || "Failed to generate purchase orders");
+    }
+  };
+
+  const handleDownloadPurchaseOrder = async (purchaseOrder) => {
+    try {
+      const blob = await downloadPurchaseOrderPdf(purchaseOrder._id || purchaseOrder.id);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${purchaseOrder.poNumber}.pdf`;
+      link.click();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      console.error("Download failed:", e);
+    }
+  };
+
   // computed
   const today        = new Date().toDateString();
   const todaySales   = sales.filter((s) => {
@@ -124,14 +269,37 @@ const DashboardPage = ({ setCurrentPage }) => {
   const todayProfit  = todaySales.reduce((a, s) => a + (s.totalProfit || 0), 0);
   const totalOrders  = todaySales.length;
   const lowStockCount = products.filter((p) => (p.stock || 0) <= (p.threshold || 0)).length;
- 
+
   const chartData    = groupByDay(sales);
   const categoryData = groupByCategory(products);
   const lowStock     = getLowStock(products);
   const recentSales  = getRecentSales(sales);
- 
+
+  const allPoProductIds = lowStockPurchaseOrders.flatMap((vendorGroup) =>
+    vendorGroup.products.map((product) => product.productId)
+  );
+  const selectedPoCount = allPoProductIds.filter((productId) => selectedPoProducts[productId]).length;
+  const areAllPoProductsSelected = allPoProductIds.length > 0 && selectedPoCount === allPoProductIds.length;
+
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
+  // Sub-component for PO Card (Glass style)
+  const renderPurchaseOrderCard = (po) => (
+    <div key={po.poNumber} className="po-glass-card">
+      <div className="po-card-header">
+        <div>
+          <div className="po-card-num">{po.poNumber}</div>
+          <div className="po-card-date">{new Date(po.generatedAt).toLocaleDateString()}</div>
+        </div>
+        <button className="po-dl-btn" onClick={() => handleDownloadPurchaseOrder(po)}>Download PDF</button>
+      </div>
+      <div className="po-card-body">
+        <div className="po-card-vendor">{po.vendorName}</div>
+        <div className="po-card-amount">₹{formatCurrency(po.finalAmount)}</div>
+      </div>
+    </div>
+  );
  
   return (
     <div className="db-root">
@@ -175,7 +343,11 @@ const DashboardPage = ({ setCurrentPage }) => {
             <span className="db-nav-icon">🚪</span><span>Logout</span>
           </button>
         </nav>
-        <div className="db-user-pill">
+        <div 
+          className="db-user-pill" 
+          onClick={() => setCurrentPage("profile")}
+          style={{ cursor: "pointer" }}
+        >
           <div className="db-avatar">{user?.name?.[0]?.toUpperCase() || "U"}</div>
           <div>
             <div className="db-user-name">{user?.name || "User"}</div>
@@ -192,13 +364,79 @@ const DashboardPage = ({ setCurrentPage }) => {
             <div className="db-greeting">{greeting}, {user?.name?.split(" ")[0] || "there"} 👋</div>
             <div className="db-subgreeting">Here's what's happening in your store today.</div>
           </div>
-          <button className="db-action-btn" onClick={() => setCurrentPage("billing")}>
-            + New Sale
-          </button>
+          <div className="db-topbar-actions">
+            {isPrivileged && (
+              <button 
+                className="db-nav-item" 
+                style={{ padding: "0.5rem 1rem", marginRight: "0.5rem", borderRadius: "8px", background: "rgba(255,255,255,0.05)" }}
+                onClick={() => setShowPoBuilder(!showPoBuilder)}
+              >
+                {showPoBuilder ? "Close PO Builder" : "Generate PO"}
+              </button>
+            )}
+            <button className="db-action-btn" onClick={() => setCurrentPage("billing")}>
+              + New Sale
+            </button>
+          </div>
         </div>
- 
+
         {loading ? <Spinner /> : (
           <>
+            {/* PO BUILDER OVERLAY (Glass) */}
+            {showPoBuilder && isPrivileged && (
+              <div className="db-glass-panel" style={{ marginBottom: "1.5rem", border: "1px solid rgba(167,139,250,0.3)" }}>
+                <div className="db-panel-header">
+                  <div>
+                    <div className="db-panel-title">Purchase Order Builder</div>
+                    <div className="db-panel-sub">Select products to generate purchase orders for vendors.</div>
+                  </div>
+                  <div className="db-po-builder-actions">
+                    <label style={{ marginRight: "1rem", fontSize: "0.85rem", opacity: 0.7 }}>
+                      <input 
+                        type="checkbox" 
+                        checked={areAllPoProductsSelected} 
+                        onChange={(e) => handleSelectAllPoProducts(e.target.checked)}
+                        style={{ marginRight: "0.5rem" }}
+                      />
+                      Select All
+                    </label>
+                    <button className="db-action-btn" onClick={handleGeneratePurchaseOrder}>
+                      Generate ({selectedPoCount})
+                    </button>
+                  </div>
+                </div>
+                {poError && <div className="glass-error" style={{ margin: "1rem 0" }}>{poError}</div>}
+                {poSuccess && <div className="glass-success" style={{ margin: "1rem 0" }}>{poSuccess}</div>}
+                <div className="db-po-groups">
+                  {lowStockPurchaseOrders.length === 0 ? (
+                    <div className="db-empty">No low stock products available for PO generation.</div>
+                  ) : (
+                    lowStockPurchaseOrders.map((vendor) => (
+                      <div key={vendor.vendorEmail} className="db-po-vendor-group">
+                        <div className="db-po-vendor-header">
+                          <strong>{vendor.vendorName}</strong>
+                          <span>{vendor.vendorEmail}</span>
+                        </div>
+                        {vendor.products.map((p) => (
+                          <div key={p.productId} className="db-po-product-row">
+                            <label>
+                              <input 
+                                type="checkbox" 
+                                checked={!!selectedPoProducts[p.productId]} 
+                                onChange={() => handleTogglePoProduct(p.productId)}
+                                style={{ marginRight: "0.75rem" }}
+                              />
+                              {p.productName}
+                            </label>
+                            <span>Req: {p.recommendedOrderQuantity}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
             {/* STAT CARDS */}
             <div className="db-stats-row">
               <StatCard
@@ -230,6 +468,21 @@ const DashboardPage = ({ setCurrentPage }) => {
                 icon="⚠️"
               />
             </div>
+
+            {/* SAVED POs (Horizontal Scroll) */}
+            {isPrivileged && savedPurchaseOrders.length > 0 && (
+              <div className="db-pos-section">
+                <div className="db-panel-header" style={{ marginBottom: "0.75rem" }}>
+                  <div className="db-panel-title" style={{ fontSize: "1rem" }}>Generated Purchase Orders</div>
+                  <button className="db-view-all" onClick={() => setShowSavedPos(!showSavedPos)}>
+                    {showSavedPos ? "Hide" : "View All"}
+                  </button>
+                </div>
+                <div className={`db-pos-container ${showSavedPos ? "expanded" : "scroll"}`}>
+                   {savedPurchaseOrders.map(renderPurchaseOrderCard)}
+                </div>
+              </div>
+            )}
  
             {/* CHARTS */}
             <div className="db-charts-row">

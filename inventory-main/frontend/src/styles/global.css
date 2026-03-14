@@ -561,6 +561,25 @@
   gap: 1rem;
 }
 
+.db-reports-grid-balanced {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.db-reports-grid-asymmetric {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 1024px) {
+  .db-reports-grid-balanced,
+  .db-reports-grid-asymmetric {
+    grid-template-columns: 1fr;
+  }
+}
+
 .db-chart-legend {
   display: flex;
   gap: 1.2rem;
@@ -787,6 +806,162 @@
   padding: 0.9rem 1.2rem;
   font-size: 0.83rem;
   color: rgba(255, 255, 255, 0.5);
+}
+
+/* ── PURCHASE ORDERS (Glass) ─────────────────────────────────────────────── */
+.db-pos-section {
+  margin: 0.5rem 0 1.5rem;
+}
+
+.db-pos-container {
+  display: flex;
+  gap: 1rem;
+  padding-bottom: 0.5rem;
+}
+
+.db-pos-container.scroll {
+  overflow-x: auto;
+}
+
+.db-pos-container.expanded {
+  flex-wrap: wrap;
+}
+
+.db-pos-container::-webkit-scrollbar {
+  height: 6px;
+}
+
+.db-pos-container::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+}
+
+.db-pos-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+}
+
+.po-glass-card {
+  min-width: 240px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  backdrop-filter: blur(8px);
+  transition: transform 0.2s, background 0.2s;
+}
+
+.po-glass-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-2px);
+}
+
+.po-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.po-card-num {
+  font-family: monospace;
+  font-size: 0.9rem;
+  color: #a78bfa;
+  font-weight: 600;
+}
+
+.po-card-date {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.4);
+  margin-top: 0.1rem;
+}
+
+.po-dl-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 0.7rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.po-dl-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.po-card-body {
+  margin-top: 0.25rem;
+}
+
+.po-card-vendor {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #fff;
+  margin-bottom: 0.2rem;
+}
+
+.po-card-amount {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #34d399;
+}
+
+/* ── PO BUILDER ──────────────────────────────────────────────────────────── */
+.db-po-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.db-po-vendor-group {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.db-po-vendor-header {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.db-po-vendor-header strong {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.db-po-vendor-header span {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.db-po-product-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0;
+  font-size: 0.8rem;
+}
+
+.db-po-product-row label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.db-po-product-row span {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.db-po-builder-actions {
+  display: flex;
+  align-items: center;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════ */
@@ -1615,3 +1790,145 @@
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
+/* ── REPORTS ENHANCEMENTS ───────────────────────────────────────────────── */
+.db-select-glass, .db-input-glass {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+  outline: none;
+}
+
+.db-select-glass:hover, .db-input-glass:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.db-select-glass:focus, .db-input-glass:focus {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.2);
+}
+
+.db-select-glass option {
+  background: #1e1b4b;
+  color: #fff;
+}
+
+.db-panel-header-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.db-panel-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.glass-error {
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.2);
+  color: #f87171;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+/* Enhanced Billing Scanner */
+.db-scanner-container {
+  position: relative;
+  background: rgba(255, 255, 255, 0.03);
+  border: 2px solid rgba(167, 139, 250, 0.1);
+  border-radius: 16px;
+  padding: 0.5rem;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.db-scanner-container:focus-within {
+  border-color: rgba(167, 139, 250, 0.4);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 20px rgba(167, 139, 250, 0.15);
+}
+
+.db-scanner-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+}
+
+.db-scanner-icon {
+  font-size: 1.5rem;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.4));
+  animation: pulse-scanner 2s infinite ease-in-out;
+}
+
+@keyframes pulse-scanner {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+.db-scanner-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 500;
+  width: 100%;
+  letter-spacing: 0.05em;
+}
+
+.db-scanner-input::placeholder {
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.db-scanner-status {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(52, 211, 153, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.db-scanner-status.active {
+  opacity: 1;
+}
+
+.db-scanner-success-ring {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #34d399;
+  border-radius: 50%;
+  border-top-color: transparent;
+  animation: spin-success 0.6s linear infinite;
+}
+
+@keyframes spin-success {
+  to { transform: rotate(360deg); }
+}
+
+.scan-feedback-pulse {
+  animation: scan-pulse 0.4s ease-out;
+}
+
+@keyframes scan-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.4); }
+  100% { box-shadow: 0 0 0 20px rgba(52, 211, 153, 0); }
+}
