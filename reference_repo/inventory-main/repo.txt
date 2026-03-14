@@ -1,0 +1,4093 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+backend/.env.example
+backend/.gitignore
+backend/config/db.js
+backend/package.json
+backend/README.md
+backend/server.js
+backend/src/app.js
+backend/src/config/db.js
+backend/src/config/env.js
+backend/src/config/logger.js
+backend/src/constants/httpStatus.js
+backend/src/controllers/auth.controller.js
+backend/src/controllers/health.controller.js
+backend/src/controllers/inventory.controller.js
+backend/src/controllers/product.controller.js
+backend/src/controllers/report.controller.js
+backend/src/controllers/sale.controller.js
+backend/src/middleware/authorize.js
+backend/src/middleware/errorHandler.js
+backend/src/middleware/notFound.js
+backend/src/middleware/protect.js
+backend/src/middleware/validateObjectId.js
+backend/src/models/Bill.js
+backend/src/models/InventoryItem.js
+backend/src/models/Product.js
+backend/src/models/SoldProduct.js
+backend/src/models/StockAlert.js
+backend/src/models/User.js
+backend/src/routes/auth.routes.js
+backend/src/routes/health.routes.js
+backend/src/routes/index.js
+backend/src/routes/inventory.routes.js
+backend/src/routes/product.routes.js
+backend/src/routes/report.routes.js
+backend/src/routes/sale.routes.js
+backend/src/server.js
+backend/src/services/auth.service.js
+backend/src/services/inventory.service.js
+backend/src/services/report.service.js
+backend/src/services/sale.service.js
+backend/src/services/stockAlert.service.js
+backend/src/utils/ApiError.js
+backend/src/utils/asyncHandler.js
+frontend/.env.example
+frontend/.gitignore
+frontend/index.html
+frontend/package.json
+frontend/public/.gitkeep
+frontend/src/app/App.jsx
+frontend/src/components/common/Loader.jsx
+frontend/src/context/AuthContext.jsx
+frontend/src/features/billing/services/billingApi.js
+frontend/src/features/inventory/components/InventoryTable.jsx
+frontend/src/features/inventory/hooks/useInventory.js
+frontend/src/features/inventory/services/inventoryApi.js
+frontend/src/features/products/components/ProductFilters.jsx
+frontend/src/features/products/components/ProductForm.jsx
+frontend/src/features/products/components/ProductTable.jsx
+frontend/src/features/products/hooks/useProducts.js
+frontend/src/features/products/services/productApi.js
+frontend/src/features/reports/services/reportsApi.js
+frontend/src/features/reports/utils/exportReports.js
+frontend/src/features/sales/services/salesApi.js
+frontend/src/hooks/useDocumentTitle.js
+frontend/src/layouts/MainLayout.jsx
+frontend/src/main.jsx
+frontend/src/pages/BillingPage.jsx
+frontend/src/pages/DashboardPage.jsx
+frontend/src/pages/InventoryPage.jsx
+frontend/src/pages/LoginPage.jsx
+frontend/src/pages/ProductsPage.jsx
+frontend/src/pages/RegisterPage.jsx
+frontend/src/pages/ReportsPage.jsx
+frontend/src/pages/SalesPage.jsx
+frontend/src/pages/StaffRegistrationPage.jsx
+frontend/src/services/api.js
+frontend/src/styles/global.css
+frontend/src/utils/currency.js
+frontend/vite.config.js
+README.md
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="backend/src/controllers/report.controller.js">
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import {
+  getDailySalesReport,
+  getMonthlySalesReport,
+  getTopProductsReport,
+  getTotalProfitReport
+} from "../services/report.service.js";
+
+export const dailySalesReport = asyncHandler(async (_req, res) => {
+  try {
+    const data = await getDailySalesReport();
+    res.status(HTTP_STATUS.OK).json({ data });
+  } catch (err) {
+    console.error("DAILY SALES ERROR:", err);
+    throw err;
+  }
+});
+
+export const monthlySalesReport = asyncHandler(async (_req, res) => {
+  const data = await getMonthlySalesReport();
+  res.status(HTTP_STATUS.OK).json({ data });
+});
+
+export const topProductsReport = asyncHandler(async (_req, res) => {
+  const data = await getTopProductsReport();
+  res.status(HTTP_STATUS.OK).json({ data });
+});
+
+export const totalProfitReport = asyncHandler(async (_req, res) => {
+  const data = await getTotalProfitReport();
+  res.status(HTTP_STATUS.OK).json({ data });
+});
+</file>
+
+<file path="backend/src/middleware/authorize.js">
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { ApiError } from "../utils/ApiError.js";
+
+export const authorize = (...roles) => {
+  return (req, _res, next) => {
+    if (!req.user) {
+      return next(new ApiError(HTTP_STATUS.UNAUTHORIZED, "User not authenticated"));
+    }
+
+    if (!roles.includes(req.user.role)) {
+      return next(
+        new ApiError(
+          HTTP_STATUS.FORBIDDEN,
+          `User role ${req.user.role} is not authorized to access this route`
+        )
+      );
+    }
+
+    next();
+  };
+};
+</file>
+
+<file path="backend/src/models/Bill.js">
+import mongoose from "mongoose";
+
+const billSchema = new mongoose.Schema(
+  {
+    billNumber: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true
+    },
+    totalAmount: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+    totalProfit: {
+      type: Number,
+      required: true
+    },
+    totalItems: {
+      type: Number,
+      required: true,
+      min: 1
+    },
+    billerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true
+    }
+  },
+  {
+    timestamps: { createdAt: "date", updatedAt: false },
+    versionKey: false
+  }
+);
+
+billSchema.index({ date: -1 });
+
+export const Bill = mongoose.model("Bill", billSchema);
+</file>
+
+<file path="backend/src/models/SoldProduct.js">
+import mongoose from "mongoose";
+
+const saleSchema = new mongoose.Schema(
+  {
+    billNumber: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      required: true
+    },
+    productName: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    barcode: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    unitPrice: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+    unitCost: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1
+    },
+    totalPrice: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+    profit: {
+      type: Number,
+      required: true
+    },
+    date: {
+      type: Date,
+      default: Date.now
+    }
+  },
+  {
+    versionKey: false
+  }
+);
+
+saleSchema.index({ billNumber: 1 });
+saleSchema.index({ productId: 1, date: -1 });
+
+export const SoldProduct = mongoose.model("SoldProduct", saleSchema);
+</file>
+
+<file path="backend/src/models/StockAlert.js">
+import mongoose from "mongoose";
+
+const stockAlertSchema = new mongoose.Schema(
+  {
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+      unique: true
+    },
+    productName: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    barcode: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    currentStock: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+    threshold: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+    status: {
+      type: String,
+      enum: ["active", "resolved"],
+      default: "active"
+    },
+    lastTriggeredAt: {
+      type: Date,
+      default: Date.now
+    },
+    resolvedAt: {
+      type: Date,
+      default: null
+    }
+  },
+  {
+    timestamps: true,
+    versionKey: false
+  }
+);
+
+stockAlertSchema.index({ status: 1, lastTriggeredAt: -1 });
+
+export const StockAlert = mongoose.model("StockAlert", stockAlertSchema);
+</file>
+
+<file path="backend/src/routes/report.routes.js">
+import { Router } from "express";
+import {
+  dailySalesReport,
+  monthlySalesReport,
+  topProductsReport,
+  totalProfitReport
+} from "../controllers/report.controller.js";
+import { protect } from "../middleware/protect.js";
+import { authorize } from "../middleware/authorize.js";
+
+const router = Router();
+
+router.use(protect);
+router.use(authorize("owner", "admin"));
+router.get("/daily-sales", dailySalesReport);
+router.get("/monthly-sales", monthlySalesReport);
+router.get("/top-products", topProductsReport);
+router.get("/total-profit", totalProfitReport);
+
+export default router;
+</file>
+
+<file path="backend/src/services/report.service.js">
+import { Product } from "../models/Product.js";
+import { SoldProduct } from "../models/SoldProduct.js";
+import { StockAlert } from "../models/StockAlert.js";
+import { Bill } from "../models/Bill.js";
+
+export const getDailySalesReport = async () => {
+  return SoldProduct.aggregate([
+    {
+      $group: {
+        _id: {
+          year: { $year: "$date" },
+          month: { $month: "$date" },
+          day: { $dayOfMonth: "$date" }
+        },
+        totalSales: { $sum: "$totalPrice" },
+        totalProfit: { $sum: "$profit" },
+        totalItems: { $sum: "$quantity" }
+      }
+    },
+    {
+      $sort: {
+        "_id.year": 1,
+        "_id.month": 1,
+        "_id.day": 1
+      }
+    }
+  ]);
+};
+
+export const getMonthlySalesReport = async () => {
+  return SoldProduct.aggregate([
+    {
+      $group: {
+        _id: {
+          year: { $year: "$date" },
+          month: { $month: "$date" }
+        },
+        totalSales: { $sum: "$totalPrice" },
+        totalProfit: { $sum: "$profit" },
+        totalItems: { $sum: "$quantity" }
+      }
+    },
+    {
+      $sort: {
+        "_id.year": 1,
+        "_id.month": 1
+      }
+    }
+  ]);
+};
+
+export const getTopProductsReport = async () => {
+  return SoldProduct.aggregate([
+    {
+      $group: {
+        _id: "$productId",
+        productName: { $first: "$productName" },
+        barcode: { $first: "$barcode" },
+        totalQuantitySold: { $sum: "$quantity" },
+        totalSales: { $sum: "$totalPrice" },
+        totalProfit: { $sum: "$profit" }
+      }
+    },
+    {
+      $sort: {
+        totalQuantitySold: -1
+      }
+    },
+    {
+      $limit: 10
+    }
+  ]);
+};
+
+export const getTotalProfitReport = async () => {
+  const [salesSummary] = await SoldProduct.aggregate([
+    {
+      $group: {
+        _id: null,
+        totalSales: { $sum: "$totalPrice" },
+        totalProfit: { $sum: "$profit" },
+        totalItemsSold: { $sum: "$quantity" }
+      }
+    }
+  ]);
+
+  const [totalProducts, lowStockAlertsCount, lowStockAlerts] = await Promise.all([
+    Product.countDocuments(),
+    StockAlert.countDocuments({ status: "active" }),
+    StockAlert.find({ status: "active" }).sort({ currentStock: 1, lastTriggeredAt: -1 }).limit(10)
+  ]);
+
+  return {
+    totalProducts,
+    totalSales: salesSummary?.totalSales ?? 0,
+    totalProfit: salesSummary?.totalProfit ?? 0,
+    totalItemsSold: salesSummary?.totalItemsSold ?? 0,
+    lowStockAlertsCount,
+    lowStockAlerts
+  };
+};
+</file>
+
+<file path="backend/src/services/stockAlert.service.js">
+import { StockAlert } from "../models/StockAlert.js";
+
+export const syncStockAlert = async (product) => {
+  const existingAlert = await StockAlert.findOne({ productId: product._id });
+  const payload = {
+    productId: product._id,
+    productName: product.name,
+    barcode: product.barcode,
+    currentStock: product.stock,
+    threshold: product.threshold
+  };
+
+  if (product.stock <= product.threshold) {
+    await StockAlert.findOneAndUpdate(
+      { productId: product._id },
+      {
+        ...payload,
+        status: "active",
+        lastTriggeredAt: new Date(),
+        resolvedAt: null
+      },
+      { upsert: true, new: true, runValidators: true }
+    );
+
+    return;
+  }
+
+  if (existingAlert) {
+    await StockAlert.findOneAndUpdate(
+      { productId: product._id },
+      {
+        ...payload,
+        status: "resolved",
+        resolvedAt: new Date()
+      },
+      { new: true, runValidators: true }
+    );
+  }
+};
+</file>
+
+<file path="frontend/src/features/reports/services/reportsApi.js">
+import { API } from "../../../services/api.js";
+
+export const fetchDailySalesReport = async () => {
+  const response = await API.get("/reports/daily-sales");
+  return response.data.data;
+};
+
+export const fetchMonthlySalesReport = async () => {
+  const response = await API.get("/reports/monthly-sales");
+  return response.data.data;
+};
+
+export const fetchTopProductsReport = async () => {
+  const response = await API.get("/reports/top-products");
+  return response.data.data;
+};
+
+export const fetchTotalProfitReport = async () => {
+  const response = await API.get("/reports/total-profit");
+  return response.data.data;
+};
+</file>
+
+<file path="frontend/src/features/reports/utils/exportReports.js">
+import jsPDF from "jspdf";
+import * as XLSX from "xlsx";
+
+export const exportReportsToPdf = ({ summary, dailySales, topProducts }) => {
+  const pdf = new jsPDF();
+  let y = 20;
+
+  pdf.setFontSize(18);
+  pdf.text("Sales Report", 14, y);
+  y += 12;
+
+  pdf.setFontSize(11);
+  pdf.text(`Total Products: ${summary.totalProducts}`, 14, y);
+  y += 8;
+  pdf.text(`Total Sales: ${summary.totalSales}`, 14, y);
+  y += 8;
+  pdf.text(`Total Profit: ${summary.totalProfit}`, 14, y);
+  y += 8;
+  pdf.text(`Low Stock Alerts: ${summary.lowStockAlertsCount}`, 14, y);
+  y += 12;
+
+  pdf.setFontSize(14);
+  pdf.text("Daily Sales", 14, y);
+  y += 8;
+  pdf.setFontSize(10);
+
+  dailySales.slice(-10).forEach((item) => {
+    const label = `${item._id.day}/${item._id.month}/${item._id.year}`;
+    pdf.text(`${label}  Sales: ${item.totalSales}  Profit: ${item.totalProfit}`, 14, y);
+    y += 6;
+  });
+
+  y += 8;
+  pdf.setFontSize(14);
+  pdf.text("Top Products", 14, y);
+  y += 8;
+  pdf.setFontSize(10);
+
+  topProducts.forEach((item) => {
+    pdf.text(`${item.productName}  Qty: ${item.totalQuantitySold}  Sales: ${item.totalSales}`, 14, y);
+    y += 6;
+  });
+
+  pdf.save("sales-report.pdf");
+};
+
+export const exportReportsToExcel = ({ dailySales, monthlySales, topProducts }) => {
+  const workbook = XLSX.utils.book_new();
+
+  const dailySheet = XLSX.utils.json_to_sheet(
+    dailySales.map((item) => ({
+      date: `${item._id.day}/${item._id.month}/${item._id.year}`,
+      totalSales: item.totalSales,
+      totalProfit: item.totalProfit,
+      totalItems: item.totalItems
+    }))
+  );
+
+  const monthlySheet = XLSX.utils.json_to_sheet(
+    monthlySales.map((item) => ({
+      month: `${item._id.month}/${item._id.year}`,
+      totalSales: item.totalSales,
+      totalProfit: item.totalProfit,
+      totalItems: item.totalItems
+    }))
+  );
+
+  const topProductsSheet = XLSX.utils.json_to_sheet(topProducts);
+
+  XLSX.utils.book_append_sheet(workbook, dailySheet, "Daily Sales");
+  XLSX.utils.book_append_sheet(workbook, monthlySheet, "Monthly Sales");
+  XLSX.utils.book_append_sheet(workbook, topProductsSheet, "Top Products");
+
+  XLSX.writeFile(workbook, "sales-report.xlsx");
+};
+</file>
+
+<file path="frontend/src/pages/ReportsPage.jsx">
+import { useEffect, useState } from "react";
+import { Bar } from "react-chartjs-2";
+import {
+  BarElement,
+  CategoryScale,
+  Chart as ChartJS,
+  Legend,
+  LinearScale,
+  LineElement,
+  PointElement,
+  Title,
+  Tooltip
+} from "chart.js";
+import {
+  fetchDailySalesReport,
+  fetchMonthlySalesReport,
+  fetchTopProductsReport,
+  fetchTotalProfitReport
+} from "../features/reports/services/reportsApi.js";
+import { exportReportsToExcel, exportReportsToPdf } from "../features/reports/utils/exportReports.js";
+
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend);
+
+const ReportsPage = () => {
+  const [summary, setSummary] = useState(null);
+  const [dailySales, setDailySales] = useState([]);
+  const [monthlySales, setMonthlySales] = useState([]);
+  const [topProducts, setTopProducts] = useState([]);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const loadReports = async () => {
+      try {
+        setIsLoading(true);
+        setError("");
+        const [summaryData, dailyData, monthlyData, topProductsData] = await Promise.all([
+          fetchTotalProfitReport(),
+          fetchDailySalesReport(),
+          fetchMonthlySalesReport(),
+          fetchTopProductsReport()
+        ]);
+
+        setSummary(summaryData);
+        setDailySales(dailyData);
+        setMonthlySales(monthlyData);
+        setTopProducts(topProductsData);
+      } catch (requestError) {
+        setError(requestError.response?.data?.message || "Failed to load reports");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadReports();
+  }, []);
+
+  const dailyChartData = {
+    labels: dailySales.map((item) => `${item._id.day}/${item._id.month}`),
+    datasets: [
+      {
+        label: "Daily Sales",
+        data: dailySales.map((item) => item.totalSales),
+        backgroundColor: "#fca311"
+      }
+    ]
+  };
+
+  const monthlyChartData = {
+    labels: monthlySales.map((item) => `${item._id.month}/${item._id.year}`),
+    datasets: [
+      {
+        label: "Monthly Profit",
+        data: monthlySales.map((item) => item.totalProfit),
+        backgroundColor: "#14213d"
+      }
+    ]
+  };
+
+  return (
+    <section className="dashboard-panel">
+      <div className="page-header">
+        <div>
+          <h2>Reports</h2>
+          <p>Export sales data and review sales/profit trends for the inventory system.</p>
+        </div>
+        <div className="action-row">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => exportReportsToPdf({ summary, dailySales, topProducts })}
+            disabled={!summary}
+          >
+            Export PDF
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => exportReportsToExcel({ dailySales, monthlySales, topProducts })}
+            disabled={!summary}
+          >
+            Export Excel
+          </button>
+        </div>
+      </div>
+      {error ? <p className="error-text">{error}</p> : null}
+      {isLoading || !summary ? (
+        <p>Loading reports...</p>
+      ) : (
+        <>
+          <div className="stats-grid">
+            <div className="stats-card">
+              <span>Total Sales</span>
+              <strong>{summary.totalSales}</strong>
+            </div>
+            <div className="stats-card">
+              <span>Total Profit</span>
+              <strong>{summary.totalProfit}</strong>
+            </div>
+            <div className="stats-card">
+              <span>Total Items Sold</span>
+              <strong>{summary.totalItemsSold}</strong>
+            </div>
+            <div className="stats-card">
+              <span>Low Stock Alerts</span>
+              <strong>{summary.lowStockAlertsCount}</strong>
+            </div>
+          </div>
+          <div className="charts-grid">
+            <div className="panel-card">
+              <h3>Daily Sales</h3>
+              <Bar data={dailyChartData} />
+            </div>
+            <div className="panel-card">
+              <h3>Monthly Profit</h3>
+              <Bar data={monthlyChartData} />
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+};
+
+export default ReportsPage;
+</file>
+
+<file path="frontend/src/pages/StaffRegistrationPage.jsx">
+import { useState } from "react";
+import { authAPI } from "../services/api.js";
+
+const StaffRegistrationPage = () => {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [deregisterEmail, setDeregisterEmail] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    setLoading(true);
+
+    try {
+      await authAPI.registerStaff({ name, email, password });
+      setSuccess("Staff member registered successfully!");
+      setName("");
+      setEmail("");
+      setPassword("");
+    } catch (err) {
+      setError(err.response?.data?.message || "Registration failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeregister = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    setLoading(true);
+
+    if (!window.confirm(`Are you sure you want to deregister staff: ${deregisterEmail}?`)) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      await authAPI.deregisterStaff({ email: deregisterEmail });
+      setSuccess("Staff member deregistered successfully!");
+      setDeregisterEmail("");
+    } catch (err) {
+      setError(err.response?.data?.message || "Deregistration failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <section className="auth-section">
+      <div className="auth-card">
+        <h2>Register Staff</h2>
+        <p>Register a new employee under your account.</p>
+        <form className="auth-form" onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label>Name:</label>
+            <input value={name} onChange={(event) => setName(event.target.value)} required />
+          </div>
+          <div className="form-group">
+            <label>Email:</label>
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          </div>
+          <div className="form-group">
+            <label>Password:</label>
+            <input
+              type="password"
+              minLength="6"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </div>
+          {error ? <p className="error-text">{error}</p> : null}
+          {success ? <p className="success-text">{success}</p> : null}
+          <button type="submit" disabled={loading} className="btn-primary">
+            {loading ? "Registering..." : "Register Staff"}
+          </button>
+        </form>
+
+        <hr className="divider" style={{ margin: "2rem 0" }} />
+
+        <h2>Deregister Staff</h2>
+        <p>Permanently remove an employee by their email.</p>
+        <form className="auth-form" onSubmit={handleDeregister}>
+          <div className="form-group">
+            <label>Staff Email:</label>
+            <input
+              type="email"
+              value={deregisterEmail}
+              onChange={(event) => setDeregisterEmail(event.target.value)}
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn-danger"
+            style={{ backgroundColor: "#dc3545", color: "white" }}
+          >
+            {loading ? "Removing..." : "Deregister Staff"}
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+};
+
+export default StaffRegistrationPage;
+</file>
+
+<file path="backend/.env.example">
+NODE_ENV=development
+PORT=5000
+MONGODB_URI=mongodb://127.0.0.1:27017/smart_inventory
+CORS_ORIGIN=http://localhost:5173
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX=200
+JWT_SECRET=change_this_secret
+JWT_EXPIRES_IN=7d
+</file>
+
+<file path="backend/.gitignore">
+node_modules
+.env
+coverage
+logs
+*.log
+</file>
+
+<file path="backend/config/db.js">
+import mongoose from "mongoose";
+
+export const connectDatabase = async () => {
+  const mongoUri = process.env.MONGODB_URI;
+
+  if (!mongoUri) {
+    throw new Error("MONGODB_URI is not defined in the environment");
+  }
+
+  await mongoose.connect(mongoUri);
+  console.log("MongoDB connected");
+};
+</file>
+
+<file path="backend/package.json">
+{
+  "name": "smart-inventory-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "lint": "eslint .",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "compression": "^1.8.1",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.1",
+    "helmet": "^8.1.0",
+    "hpp": "^0.2.3",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.18.1",
+    "morgan": "^1.10.1"
+  },
+  "devDependencies": {
+    "eslint": "^9.37.0",
+    "eslint-config-prettier": "^10.1.8",
+    "nodemon": "^3.1.10"
+  }
+}
+</file>
+
+<file path="backend/README.md">
+# Smart Inventory Backend
+
+## Setup
+
+1. Copy `.env.example` to `.env`
+2. Install dependencies: `npm install`
+3. Start in development: `npm run dev`
+
+## API Base URL
+
+- `http://localhost:5000/api/v1`
+</file>
+
+<file path="backend/server.js">
+import app from "./src/app.js";
+import { connectDatabase, disconnectDatabase } from "./src/config/db.js";
+import { env } from "./src/config/env.js";
+import { logger } from "./src/config/logger.js";
+
+let server;
+
+const startServer = async () => {
+  try {
+    await connectDatabase();
+
+    server = app.listen(env.port, () => {
+      logger.info(`Server running on port ${env.port}`);
+    });
+  } catch (error) {
+    logger.error("Failed to start server", { error: error.message });
+    process.exit(1);
+  }
+};
+
+const shutdown = async (signal) => {
+  logger.warn(`Received ${signal}. Shutting down gracefully.`);
+
+  if (server) {
+    server.close(async () => {
+      await disconnectDatabase();
+      process.exit(0);
+    });
+  } else {
+    process.exit(0);
+  }
+};
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+startServer();
+</file>
+
+<file path="backend/src/app.js">
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import hpp from "hpp";
+import morgan from "morgan";
+import compression from "compression";
+import cookieParser from "cookie-parser";
+import rateLimit from "express-rate-limit";
+import routes from "./routes/index.js";
+import { notFound } from "./middleware/notFound.js";
+import { errorHandler } from "./middleware/errorHandler.js";
+import { env } from "./config/env.js";
+
+const app = express();
+
+app.use(helmet());
+app.use(
+  cors({
+    origin: env.corsOrigin?.includes(",") ? env.corsOrigin.split(",") : env.corsOrigin,
+    credentials: true
+  })
+);
+app.use(
+  rateLimit({
+    windowMs: env.rateLimitWindowMs,
+    max: env.rateLimitMax,
+    standardHeaders: true,
+    legacyHeaders: false
+  })
+);
+app.use(hpp());
+app.use(compression());
+app.use(cookieParser());
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true }));
+app.use(morgan(env.nodeEnv === "production" ? "combined" : "dev"));
+
+app.use("/api", routes);
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;
+</file>
+
+<file path="backend/src/config/db.js">
+import mongoose from "mongoose";
+import { env } from "./env.js";
+import { logger } from "./logger.js";
+
+export const connectDatabase = async () => {
+  mongoose.set("strictQuery", true);
+  await mongoose.connect(env.mongodbUri);
+  logger.info("MongoDB connected");
+};
+
+export const disconnectDatabase = async () => {
+  await mongoose.disconnect();
+  logger.info("MongoDB disconnected");
+};
+</file>
+
+<file path="backend/src/config/env.js">
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const required = ["MONGODB_URI", "PORT", "CORS_ORIGIN", "JWT_SECRET"];
+
+for (const key of required) {
+  if (!process.env[key]) {
+    throw new Error(`Missing required environment variable: ${key}`);
+  }
+}
+
+export const env = {
+  nodeEnv: process.env.NODE_ENV ?? "development",
+  port: Number(process.env.PORT ?? 5000),
+  mongodbUri: process.env.MONGODB_URI,
+  corsOrigin: process.env.CORS_ORIGIN,
+  rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS ?? 900000),
+  rateLimitMax: Number(process.env.RATE_LIMIT_MAX ?? 200),
+  jwtSecret: process.env.JWT_SECRET,
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d"
+};
+</file>
+
+<file path="backend/src/config/logger.js">
+const formatMessage = (level, message, meta = {}) => {
+  const payload = {
+    level,
+    message,
+    timestamp: new Date().toISOString(),
+    ...meta
+  };
+
+  return JSON.stringify(payload);
+};
+
+export const logger = {
+  info: (message, meta) => console.log(formatMessage("info", message, meta)),
+  warn: (message, meta) => console.warn(formatMessage("warn", message, meta)),
+  error: (message, meta) => console.error(formatMessage("error", message, meta))
+};
+</file>
+
+<file path="backend/src/constants/httpStatus.js">
+export const HTTP_STATUS = {
+  OK: 200,
+  CREATED: 201,
+  NO_CONTENT: 204,
+  BAD_REQUEST: 400,
+  UNAUTHORIZED: 401,
+  NOT_FOUND: 404,
+  CONFLICT: 409,
+  INTERNAL_SERVER_ERROR: 500
+};
+</file>
+
+<file path="backend/src/controllers/auth.controller.js">
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { ApiError } from "../utils/ApiError.js";
+import { registerUser, loginUser } from "../services/auth.service.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { User } from "../models/User.js";
+
+export const register = asyncHandler(async (req, res) => {
+  const { name, email, password } = req.body;
+
+  if (!name || !email || !password) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Name, email, and password are required");
+  }
+
+  const result = await registerUser({ ...req.body, role: "owner" });
+  res.status(HTTP_STATUS.CREATED).json(result);
+});
+
+export const registerStaff = asyncHandler(async (req, res) => {
+  const { name, email, password } = req.body;
+
+  if (!name || !email || !password) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Name, email, and password are required");
+  }
+
+  // Set role to staff and link to current owner
+  const result = await registerUser({
+    ...req.body,
+    role: "staff",
+    ownerId: req.user.id
+  });
+
+  res.status(HTTP_STATUS.CREATED).json(result);
+});
+
+export const deregisterStaff = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Staff email is required");
+  }
+
+  const staff = await User.findOne({ email, role: "staff" });
+
+  if (!staff) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "Staff member not found");
+  }
+
+  // Security: Owners can only deregister staff registered under them
+  if (req.user.role === "owner" && staff.ownerId?.toString() !== req.user.id.toString()) {
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, "You are not authorized to deregister this staff member");
+  }
+
+  await User.deleteOne({ _id: staff._id });
+
+  res.status(HTTP_STATUS.OK).json({
+    message: "Staff member deregistered successfully"
+  });
+});
+
+export const login = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Email and password are required");
+  }
+
+  const result = await loginUser(req.body);
+  res.status(HTTP_STATUS.OK).json(result);
+});
+</file>
+
+<file path="backend/src/controllers/health.controller.js">
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+
+export const getHealth = (req, res) => {
+  res.status(HTTP_STATUS.OK).json({
+    status: "ok",
+    service: "smart-inventory-api",
+    uptime: process.uptime()
+  });
+};
+</file>
+
+<file path="backend/src/controllers/inventory.controller.js">
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import {
+  listInventory,
+  getInventoryById,
+  createInventory,
+  updateInventory,
+  deleteInventory
+} from "../services/inventory.service.js";
+
+export const getInventoryItems = asyncHandler(async (req, res) => {
+  const items = await listInventory();
+  res.status(HTTP_STATUS.OK).json({ data: items });
+});
+
+export const getInventoryItemById = asyncHandler(async (req, res) => {
+  const item = await getInventoryById(req.params.id);
+  res.status(HTTP_STATUS.OK).json({ data: item });
+});
+
+export const createInventoryItem = asyncHandler(async (req, res) => {
+  const item = await createInventory(req.body);
+  res.status(HTTP_STATUS.CREATED).json({ data: item });
+});
+
+export const updateInventoryItem = asyncHandler(async (req, res) => {
+  const item = await updateInventory(req.params.id, req.body);
+  res.status(HTTP_STATUS.OK).json({ data: item });
+});
+
+export const deleteInventoryItem = asyncHandler(async (req, res) => {
+  await deleteInventory(req.params.id);
+  res.status(HTTP_STATUS.NO_CONTENT).send();
+});
+</file>
+
+<file path="backend/src/controllers/product.controller.js">
+import { Product } from "../models/Product.js";
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { ApiError } from "../utils/ApiError.js";
+import { syncStockAlert } from "../services/stockAlert.service.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+
+const findProductById = async (id) => {
+  const product = await Product.findById(id);
+
+  if (!product) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "Product not found");
+  }
+
+  return product;
+};
+
+export const createProduct = asyncHandler(async (req, res) => {
+  const { name, category, price, cost, stock, threshold, barcode } = req.body;
+
+  if (
+    !name ||
+    !category ||
+    price === undefined ||
+    cost === undefined ||
+    stock === undefined ||
+    threshold === undefined ||
+    !barcode
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      "Name, category, price, cost, stock, threshold, and barcode are required"
+    );
+  }
+
+  const existingProduct = await Product.findOne({ barcode: barcode.trim() });
+
+  if (existingProduct) {
+    throw new ApiError(HTTP_STATUS.CONFLICT, "Product already exists with this barcode");
+  }
+
+  const product = await Product.create({
+    name,
+    category,
+    price,
+    cost,
+    stock,
+    threshold,
+    barcode
+  });
+
+  await syncStockAlert(product);
+
+  res.status(HTTP_STATUS.CREATED).json({ data: product });
+});
+
+export const getProducts = asyncHandler(async (_req, res) => {
+  const { search, category, minPrice, maxPrice, inStock } = _req.query;
+  const filters = {};
+
+  if (search) {
+    filters.$or = [
+      { name: { $regex: search, $options: "i" } },
+      { category: { $regex: search, $options: "i" } },
+      { barcode: { $regex: search, $options: "i" } }
+    ];
+  }
+
+  if (category) {
+    filters.category = { $regex: `^${category}$`, $options: "i" };
+  }
+
+  if (minPrice || maxPrice) {
+    filters.price = {};
+
+    if (minPrice) {
+      filters.price.$gte = Number(minPrice);
+    }
+
+    if (maxPrice) {
+      filters.price.$lte = Number(maxPrice);
+    }
+  }
+
+  if (inStock === "true") {
+    filters.stock = { $gt: 0 };
+  }
+
+  const products = await Product.find(filters).sort({ createdAt: -1 });
+  res.status(HTTP_STATUS.OK).json({ data: products });
+});
+
+export const getProduct = asyncHandler(async (req, res) => {
+  const product = await findProductById(req.params.id);
+  res.status(HTTP_STATUS.OK).json({ data: product });
+});
+
+export const getProductByBarcode = asyncHandler(async (req, res) => {
+  const product = await Product.findOne({ barcode: req.params.barcode.trim() });
+
+  if (!product) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "Product not found");
+  }
+
+  res.status(HTTP_STATUS.OK).json({ data: product });
+});
+
+export const updateProduct = asyncHandler(async (req, res) => {
+  const { barcode } = req.body;
+
+  if (barcode) {
+    const existingProduct = await Product.findOne({ barcode: barcode.trim(), _id: { $ne: req.params.id } });
+
+    if (existingProduct) {
+      throw new ApiError(HTTP_STATUS.CONFLICT, "Product already exists with this barcode");
+    }
+  }
+
+  const product = await Product.findByIdAndUpdate(req.params.id, req.body, {
+    new: true,
+    runValidators: true
+  });
+
+  if (!product) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "Product not found");
+  }
+
+  await syncStockAlert(product);
+
+  res.status(HTTP_STATUS.OK).json({ data: product });
+});
+
+export const deleteProduct = asyncHandler(async (req, res) => {
+  await findProductById(req.params.id);
+  await Product.findByIdAndDelete(req.params.id);
+  res.status(HTTP_STATUS.NO_CONTENT).send();
+});
+</file>
+
+<file path="backend/src/controllers/sale.controller.js">
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { ApiError } from "../utils/ApiError.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import {
+  checkoutSale,
+  getProductForScan,
+  getSaleRecordByBillNumber,
+  listSalesRecords
+} from "../services/sale.service.js";
+
+export const scanProduct = asyncHandler(async (req, res) => {
+  const { barcode } = req.params;
+
+  if (!barcode) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Barcode is required");
+  }
+
+  const product = await getProductForScan(barcode);
+  res.status(HTTP_STATUS.OK).json({ data: product });
+});
+
+export const checkout = asyncHandler(async (req, res) => {
+  const result = await checkoutSale({
+    items: req.body.items,
+    billerId: req.user?.id
+  });
+  res.status(HTTP_STATUS.CREATED).json({ data: result });
+});
+
+export const getSalesRecords = asyncHandler(async (_req, res) => {
+  const result = await listSalesRecords();
+  res.status(HTTP_STATUS.OK).json({ data: result });
+});
+
+export const getSaleRecord = asyncHandler(async (req, res) => {
+  const result = await getSaleRecordByBillNumber(req.params.billNumber);
+  res.status(HTTP_STATUS.OK).json({ data: result });
+});
+</file>
+
+<file path="backend/src/middleware/errorHandler.js">
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { logger } from "../config/logger.js";
+
+export const errorHandler = (err, req, res, _next) => {
+  const status = err.statusCode ?? HTTP_STATUS.INTERNAL_SERVER_ERROR;
+
+  logger.error(err.message, {
+    status,
+    method: req.method,
+    path: req.originalUrl,
+    stack: err.stack
+  });
+
+  res.status(status).json({
+    message: err.message || "Internal server error",
+    details: err.details || null
+  });
+};
+</file>
+
+<file path="backend/src/middleware/notFound.js">
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+
+export const notFound = (req, res) => {
+  res.status(HTTP_STATUS.NOT_FOUND).json({
+    message: `Route not found: ${req.method} ${req.originalUrl}`
+  });
+};
+</file>
+
+<file path="backend/src/middleware/protect.js">
+import { User } from "../models/User.js";
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { ApiError } from "../utils/ApiError.js";
+import { verifyAuthToken } from "../services/auth.service.js";
+
+export const protect = async (req, _res, next) => {
+  try {
+    const authorization = req.headers.authorization;
+
+    if (!authorization || !authorization.startsWith("Bearer ")) {
+      return next(new ApiError(HTTP_STATUS.UNAUTHORIZED, "Authorization token is required"));
+    }
+
+    const token = authorization.split(" ")[1];
+    const payload = verifyAuthToken(token);
+    const user = await User.findById(payload.sub);
+
+    if (!user) {
+      return next(new ApiError(HTTP_STATUS.UNAUTHORIZED, "Authenticated user no longer exists"));
+    }
+
+    req.user = {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role
+    };
+
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+};
+</file>
+
+<file path="backend/src/middleware/validateObjectId.js">
+import mongoose from "mongoose";
+import { ApiError } from "../utils/ApiError.js";
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+
+export const validateObjectId = (req, _res, next) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return next(new ApiError(HTTP_STATUS.BAD_REQUEST, "Invalid resource id"));
+  }
+
+  return next();
+};
+</file>
+
+<file path="backend/src/models/InventoryItem.js">
+import mongoose from "mongoose";
+
+const inventoryItemSchema = new mongoose.Schema(
+  {
+    sku: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      uppercase: true
+    },
+    name: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    category: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    quantity: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0
+    },
+    reorderLevel: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 10
+    },
+    unitPrice: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+    supplier: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+    status: {
+      type: String,
+      enum: ["in-stock", "low-stock", "out-of-stock"],
+      default: "in-stock"
+    },
+    lastRestockedAt: {
+      type: Date,
+      default: null
+    }
+  },
+  {
+    timestamps: true,
+    versionKey: false
+  }
+);
+
+inventoryItemSchema.index({ name: "text", category: "text" });
+
+export const InventoryItem = mongoose.model("InventoryItem", inventoryItemSchema);
+</file>
+
+<file path="backend/src/models/Product.js">
+import mongoose from "mongoose";
+
+const productSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    category: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    price: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+    cost: {
+      type: Number,
+      required: true,
+      min: 0
+    },
+    stock: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0
+    },
+    threshold: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 10
+    },
+    barcode: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true
+    }
+  },
+  {
+    timestamps: { createdAt: true, updatedAt: false },
+    versionKey: false
+  }
+);
+
+productSchema.index({ name: "text", category: "text" });
+
+export const Product = mongoose.model("Product", productSchema);
+</file>
+
+<file path="backend/src/models/User.js">
+import mongoose from "mongoose";
+
+const userSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      lowercase: true
+    },
+    password: {
+      type: String,
+      required: true,
+      minlength: 6,
+      select: false
+    },
+    role: {
+      type: String,
+      enum: ["admin", "owner", "staff"],
+      default: "staff"
+    },
+    ownerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User"
+    }
+  },
+  {
+    timestamps: { createdAt: true, updatedAt: false },
+    versionKey: false
+  }
+);
+
+
+export const User = mongoose.model("User", userSchema);
+</file>
+
+<file path="backend/src/routes/auth.routes.js">
+import { Router } from "express";
+import { login, register, registerStaff, deregisterStaff } from "../controllers/auth.controller.js";
+import { protect } from "../middleware/protect.js";
+import { authorize } from "../middleware/authorize.js";
+
+const router = Router();
+
+router.post("/register", register);
+router.post("/login", login);
+router.post("/register-staff", protect, authorize("owner", "admin"), registerStaff);
+router.delete("/deregister-staff", protect, authorize("owner", "admin"), deregisterStaff);
+
+export default router;
+</file>
+
+<file path="backend/src/routes/health.routes.js">
+import { Router } from "express";
+import { getHealth } from "../controllers/health.controller.js";
+
+const router = Router();
+
+router.get("/", getHealth);
+
+export default router;
+</file>
+
+<file path="backend/src/routes/index.js">
+import { Router } from "express";
+import authRoutes from "./auth.routes.js";
+import healthRoutes from "./health.routes.js";
+import inventoryRoutes from "./inventory.routes.js";
+import productRoutes from "./product.routes.js";
+import reportRoutes from "./report.routes.js";
+import saleRoutes from "./sale.routes.js";
+
+const router = Router();
+
+router.use("/auth", authRoutes);
+router.use("/health", healthRoutes);
+router.use("/inventory", inventoryRoutes);
+router.use("/products", productRoutes);
+router.use("/reports", reportRoutes);
+router.use("/sales", saleRoutes);
+
+export default router;
+</file>
+
+<file path="backend/src/routes/inventory.routes.js">
+import { Router } from "express";
+import {
+  getInventoryItems,
+  getInventoryItemById,
+  createInventoryItem,
+  updateInventoryItem,
+  deleteInventoryItem
+} from "../controllers/inventory.controller.js";
+import { protect } from "../middleware/protect.js";
+import { authorize } from "../middleware/authorize.js";
+import { validateObjectId } from "../middleware/validateObjectId.js";
+
+const router = Router();
+
+router.use(protect);
+router.use(authorize("owner", "admin"));
+router.get("/", getInventoryItems);
+router.post("/", createInventoryItem);
+router.get("/:id", validateObjectId, getInventoryItemById);
+router.patch("/:id", validateObjectId, updateInventoryItem);
+router.delete("/:id", validateObjectId, deleteInventoryItem);
+
+export default router;
+</file>
+
+<file path="backend/src/routes/product.routes.js">
+import { Router } from "express";
+import {
+  createProduct,
+  getProducts,
+  getProduct,
+  getProductByBarcode,
+  updateProduct,
+  deleteProduct
+} from "../controllers/product.controller.js";
+import { protect } from "../middleware/protect.js";
+import { authorize } from "../middleware/authorize.js";
+import { validateObjectId } from "../middleware/validateObjectId.js";
+
+const router = Router();
+
+router.use(protect);
+router.use(authorize("owner", "admin"));
+router.post("/", createProduct);
+router.get("/", getProducts);
+router.get("/barcode/:barcode", getProductByBarcode);
+router.get("/:id", validateObjectId, getProduct);
+router.patch("/:id", validateObjectId, updateProduct);
+router.delete("/:id", validateObjectId, deleteProduct);
+
+export default router;
+</file>
+
+<file path="backend/src/routes/sale.routes.js">
+import { Router } from "express";
+import { checkout, getSaleRecord, getSalesRecords, scanProduct } from "../controllers/sale.controller.js";
+import { protect } from "../middleware/protect.js";
+
+const router = Router();
+
+router.use(protect);
+router.get("/", getSalesRecords);
+router.get("/scan/:barcode", scanProduct);
+router.get("/:billNumber", getSaleRecord);
+router.post("/checkout", checkout);
+
+export default router;
+</file>
+
+<file path="backend/src/server.js">
+import app from "./app.js";
+import { env } from "./config/env.js";
+import { connectDatabase, disconnectDatabase } from "./config/db.js";
+import { logger } from "./config/logger.js";
+
+let server;
+
+const startServer = async () => {
+  await connectDatabase();
+
+  server = app.listen(env.port, () => {
+    logger.info(`API server listening on port ${env.port}`);
+  });
+};
+
+const shutdown = async (signal) => {
+  logger.warn(`Received ${signal}. Shutting down gracefully.`);
+
+  if (server) {
+    server.close(async () => {
+      await disconnectDatabase();
+      process.exit(0);
+    });
+  } else {
+    process.exit(0);
+  }
+};
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+startServer().catch((error) => {
+  logger.error("Failed to start server", { error: error.message });
+  process.exit(1);
+});
+</file>
+
+<file path="backend/src/services/auth.service.js">
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import { env } from "../config/env.js";
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { User } from "../models/User.js";
+import { ApiError } from "../utils/ApiError.js";
+
+const sanitizeUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  ownerId: user.ownerId,
+  createdAt: user.createdAt
+});
+
+const signToken = (user) =>
+  jwt.sign(
+    {
+      sub: user._id.toString(),
+      role: user.role,
+      email: user.email
+    },
+    env.jwtSecret,
+    { expiresIn: env.jwtExpiresIn }
+  );
+
+export const registerUser = async ({ name, email, password, role, ownerId }) => {
+  const normalizedEmail = email.toLowerCase();
+  const existingUser = await User.findOne({ email: normalizedEmail });
+
+  if (existingUser) {
+    throw new ApiError(HTTP_STATUS.CONFLICT, "User already exists with this email");
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+  const user = await User.create({
+    name,
+    email: normalizedEmail,
+    password: hashedPassword,
+    role,
+    ownerId
+  });
+
+  return {
+    user: sanitizeUser(user)
+  };
+};
+
+export const loginUser = async ({ email, password }) => {
+  const normalizedEmail = email.toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail }).select("+password");
+
+  if (!user) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Invalid email or password");
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, user.password);
+
+  if (!isPasswordValid) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Invalid email or password");
+  }
+
+  return {
+    token: signToken(user),
+    user: sanitizeUser(user)
+  };
+};
+
+export const verifyAuthToken = (token) => {
+  try {
+    return jwt.verify(token, env.jwtSecret);
+  } catch {
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, "Invalid or expired token");
+  }
+};
+</file>
+
+<file path="backend/src/services/inventory.service.js">
+import { InventoryItem } from "../models/InventoryItem.js";
+import { ApiError } from "../utils/ApiError.js";
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+
+export const listInventory = async () => {
+  return InventoryItem.find().sort({ createdAt: -1 });
+};
+
+export const getInventoryById = async (id) => {
+  const item = await InventoryItem.findById(id);
+  if (!item) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "Inventory item not found");
+  }
+  return item;
+};
+
+export const createInventory = async (payload) => {
+  return InventoryItem.create(payload);
+};
+
+export const updateInventory = async (id, payload) => {
+  const item = await InventoryItem.findByIdAndUpdate(id, payload, {
+    new: true,
+    runValidators: true
+  });
+
+  if (!item) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "Inventory item not found");
+  }
+
+  return item;
+};
+
+export const deleteInventory = async (id) => {
+  const item = await InventoryItem.findByIdAndDelete(id);
+  if (!item) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "Inventory item not found");
+  }
+  return item;
+};
+</file>
+
+<file path="backend/src/services/sale.service.js">
+import { Product } from "../models/Product.js";
+import { Bill } from "../models/Bill.js";
+import { SoldProduct } from "../models/SoldProduct.js";
+import { HTTP_STATUS } from "../constants/httpStatus.js";
+import { ApiError } from "../utils/ApiError.js";
+import { syncStockAlert } from "./stockAlert.service.js";
+
+const createBillNumber = () => `BILL-${Date.now()}`;
+
+export const getProductForScan = async (barcode) => {
+  const product = await Product.findOne({ barcode: barcode.trim() });
+
+  if (!product) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "Product not found for this barcode");
+  }
+
+  return product;
+};
+
+export const checkoutSale = async ({ items, billerId }) => {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, "At least one cart item is required for checkout");
+  }
+
+  const billNumber = createBillNumber();
+  const saleRows = [];
+  const billItems = [];
+  let totalAmount = 0;
+  let totalProfit = 0;
+
+  for (const item of items) {
+    if (!item.productId || !item.quantity || Number(item.quantity) <= 0) {
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, "Each cart item must include productId and quantity");
+    }
+
+    const product = await Product.findById(item.productId);
+
+    if (!product) {
+      throw new ApiError(HTTP_STATUS.NOT_FOUND, `Product not found: ${item.productId}`);
+    }
+
+    if (product.stock < item.quantity) {
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, `Insufficient stock for ${product.name}`);
+    }
+
+    const lineTotal = product.price * item.quantity;
+    const lineProfit = (product.price - product.cost) * item.quantity;
+
+    product.stock -= item.quantity;
+    await product.save();
+    await syncStockAlert(product);
+
+    saleRows.push({
+      billNumber,
+      productId: product._id,
+      productName: product.name,
+      barcode: product.barcode,
+      unitPrice: product.price,
+      unitCost: product.cost,
+      quantity: item.quantity,
+      totalPrice: lineTotal,
+      profit: lineProfit,
+      date: new Date()
+    });
+
+    billItems.push({
+      productId: product._id,
+      name: product.name,
+      barcode: product.barcode,
+      unitPrice: product.price,
+      quantity: item.quantity,
+      lineTotal,
+      remainingStock: product.stock
+    });
+
+    totalAmount += lineTotal;
+    totalProfit += lineProfit;
+  }
+
+  // Save Bill summary
+  const bill = await Bill.create({
+    billNumber,
+    totalAmount,
+    totalProfit,
+    totalItems: billItems.reduce((sum, item) => sum + item.quantity, 0),
+    billerId: billerId
+  });
+
+  // Save itemized products
+  await SoldProduct.insertMany(saleRows);
+
+  return {
+    billNumber,
+    items: billItems, // Profit is hidden here
+    totalAmount,
+    totalProfit, // Still returned to the frontend but we will hide it in UI
+    totalItems: bill.totalItems,
+    checkoutAt: bill.date
+  };
+};
+
+export const listSalesRecords = async () => {
+  return Bill.find().sort({ date: -1 });
+};
+
+export const getSaleRecordByBillNumber = async (billNumber) => {
+  const bill = await Bill.findOne({ billNumber });
+
+  if (!bill) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, "Bill record not found");
+  }
+
+  const products = await SoldProduct.find({ billNumber }).sort({ date: 1 });
+
+  return {
+    billNumber,
+    checkoutAt: bill.date,
+    totalAmount: bill.totalAmount,
+    totalProfit: bill.totalProfit,
+    totalItems: bill.totalItems,
+    products: products.map((sale) => ({
+      productId: sale.productId,
+      productName: sale.productName,
+      barcode: sale.barcode,
+      quantity: sale.quantity,
+      unitPrice: sale.unitPrice,
+      totalPrice: sale.totalPrice
+      // profit is excluded here for safety
+    }))
+  };
+};
+</file>
+
+<file path="backend/src/utils/ApiError.js">
+export class ApiError extends Error {
+  constructor(statusCode, message, details = null) {
+    super(message);
+    this.statusCode = statusCode;
+    this.details = details;
+  }
+}
+</file>
+
+<file path="backend/src/utils/asyncHandler.js">
+export const asyncHandler = (fn) => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
+};
+</file>
+
+<file path="frontend/.env.example">
+VITE_API_BASE_URL=http://localhost:5000/api
+</file>
+
+<file path="frontend/.gitignore">
+node_modules
+dist
+.env
+</file>
+
+<file path="frontend/index.html">
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Inventory</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+</file>
+
+<file path="frontend/package.json">
+{
+  "name": "smart-inventory-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src --ext js,jsx"
+  },
+  "dependencies": {
+    "axios": "^1.12.2",
+    "chart.js": "^4.5.1",
+    "jspdf": "^3.0.3",
+    "react": "^18.3.1",
+    "react-chartjs-2": "^5.3.0",
+    "react-dom": "^18.3.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.4.1",
+    "eslint": "^9.37.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react": "^7.37.5",
+    "vite": "^6.3.6"
+  }
+}
+</file>
+
+<file path="frontend/public/.gitkeep">
+
+</file>
+
+<file path="frontend/src/app/App.jsx">
+import { useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext.jsx";
+import MainLayout from "../layouts/MainLayout.jsx";
+import BillingPage from "../pages/BillingPage.jsx";
+import DashboardPage from "../pages/DashboardPage.jsx";
+import InventoryPage from "../pages/InventoryPage.jsx";
+import LoginPage from "../pages/LoginPage.jsx";
+import ProductsPage from "../pages/ProductsPage.jsx";
+import ReportsPage from "../pages/ReportsPage.jsx";
+import RegisterPage from "../pages/RegisterPage.jsx";
+import SalesPage from "../pages/SalesPage.jsx";
+import StaffRegistrationPage from "../pages/StaffRegistrationPage.jsx";
+
+const App = () => {
+  const { isAuthenticated, user } = useAuth();
+  const isStaff = user?.role === "staff";
+  
+  const [currentPage, setCurrentPage] = useState(() => {
+    if (!isAuthenticated) return "login";
+    return isStaff ? "sales" : "dashboard";
+  });
+
+  useEffect(() => {
+    if (!isAuthenticated && currentPage !== "register") {
+      setCurrentPage("login");
+    }
+
+    if (isAuthenticated) {
+      if (currentPage === "login" || currentPage === "register" || (isStaff && currentPage === "dashboard")) {
+        setCurrentPage(isStaff ? "sales" : "dashboard");
+      }
+    }
+  }, [currentPage, isAuthenticated, isStaff]);
+
+  const renderPage = () => {
+    if (!isAuthenticated && currentPage === "register") {
+      return <RegisterPage setCurrentPage={setCurrentPage} />;
+    }
+
+    if (!isAuthenticated) {
+      return <LoginPage setCurrentPage={setCurrentPage} />;
+    }
+
+    if (currentPage === "inventory" && !isStaff) {
+      return <InventoryPage />;
+    }
+
+    if (currentPage === "products" && !isStaff) {
+      return <ProductsPage />;
+    }
+
+    if (currentPage === "billing") {
+      return <BillingPage />;
+    }
+
+    if (currentPage === "sales") {
+      return <SalesPage />;
+    }
+
+    if (currentPage === "reports" && !isStaff) {
+      return <ReportsPage />;
+    }
+
+    if (currentPage === "staff-registration" && (user?.role === "owner" || user?.role === "admin")) {
+      return <StaffRegistrationPage />;
+    }
+
+    return <DashboardPage setCurrentPage={setCurrentPage} />;
+  };
+
+  return (
+    <MainLayout currentPage={currentPage} isAuthenticated={isAuthenticated} setCurrentPage={setCurrentPage}>
+      {renderPage()}
+    </MainLayout>
+  );
+};
+
+export default App;
+</file>
+
+<file path="frontend/src/components/common/Loader.jsx">
+const Loader = ({ label = "Loading..." }) => {
+  return <p>{label}</p>;
+};
+
+export default Loader;
+</file>
+
+<file path="frontend/src/context/AuthContext.jsx">
+import { createContext, useContext, useEffect, useState } from "react";
+import { authAPI } from "../services/api.js";
+
+const AuthContext = createContext(null);
+
+const TOKEN_KEY = "smart_inventory_token";
+const USER_KEY = "smart_inventory_user";
+
+export const AuthProvider = ({ children }) => {
+  const [token, setToken] = useState(() => window.localStorage.getItem(TOKEN_KEY) || "");
+  const [user, setUser] = useState(() => {
+    const storedUser = window.localStorage.getItem(USER_KEY);
+    return storedUser ? JSON.parse(storedUser) : null;
+  });
+
+  const login = async (email, password) => {
+    try {
+      const response = await authAPI.login(email, password);
+      const nextToken = response.data.token;
+      const nextUser = response.data.user;
+
+      window.localStorage.setItem(TOKEN_KEY, nextToken);
+      window.localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+      setToken(nextToken);
+      setUser(nextUser);
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || "Login failed"
+      };
+    }
+  };
+
+  const register = async (payload) => {
+    try {
+      await authAPI.register(payload);
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || "Registration failed"
+      };
+    }
+  };
+
+  const logout = () => {
+    window.localStorage.removeItem(TOKEN_KEY);
+    window.localStorage.removeItem(USER_KEY);
+    setToken("");
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        token,
+        user,
+        isAuthenticated: Boolean(token),
+        login,
+        register,
+        logout
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => useContext(AuthContext);
+</file>
+
+<file path="frontend/src/features/billing/services/billingApi.js">
+import { API } from "../../../services/api.js";
+
+export const scanProductByBarcode = async (barcode) => {
+  const response = await API.get(`/sales/scan/${barcode}`);
+  return response.data.data;
+};
+
+export const checkoutCart = async (items) => {
+  const response = await API.post("/sales/checkout", { items });
+  return response.data.data;
+};
+</file>
+
+<file path="frontend/src/features/inventory/components/InventoryTable.jsx">
+const InventoryTable = ({ items }) => {
+  if (!items.length) {
+    return <p>No inventory data available.</p>;
+  }
+
+  return (
+    <div className="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Quantity</th>
+            <th>Reorder Level</th>
+            <th>Unit Price</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item._id}>
+              <td>{item.sku}</td>
+              <td>{item.name}</td>
+              <td>{item.category}</td>
+              <td>{item.quantity}</td>
+              <td>{item.reorderLevel}</td>
+              <td>${item.unitPrice}</td>
+              <td>{item.status}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+export default InventoryTable;
+</file>
+
+<file path="frontend/src/features/inventory/hooks/useInventory.js">
+import { useEffect, useState } from "react";
+import { fetchInventoryItems } from "../services/inventoryApi.js";
+
+export const useInventory = () => {
+  const [items, setItems] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setIsLoading(true);
+        const data = await fetchInventoryItems();
+        setItems(data);
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to load inventory");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    load();
+  }, []);
+
+  return { items, isLoading, error };
+};
+</file>
+
+<file path="frontend/src/features/inventory/services/inventoryApi.js">
+import { inventoryAPI } from "../../../services/api.js";
+
+export const fetchInventoryItems = async () => {
+  const response = await inventoryAPI.list();
+  return response.data.data;
+};
+</file>
+
+<file path="frontend/src/features/products/components/ProductFilters.jsx">
+import { useState } from "react";
+
+const ProductFilters = ({ currentFilters, onApply }) => {
+  const [formData, setFormData] = useState(currentFilters);
+
+  const handleChange = (event) => {
+    const { name, value, type, checked } = event.target;
+    setFormData((current) => ({
+      ...current,
+      [name]: type === "checkbox" ? checked : value
+    }));
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    onApply(formData);
+  };
+
+  return (
+    <div className="panel-card">
+      <h3>Filters</h3>
+      <form className="grid-form" onSubmit={handleSubmit}>
+        <input name="search" placeholder="Search" value={formData.search} onChange={handleChange} />
+        <input name="category" placeholder="Category" value={formData.category} onChange={handleChange} />
+        <input
+          name="minPrice"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="Min price"
+          value={formData.minPrice}
+          onChange={handleChange}
+        />
+        <input
+          name="maxPrice"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="Max price"
+          value={formData.maxPrice}
+          onChange={handleChange}
+        />
+        <label className="checkbox-row">
+          <input name="inStock" type="checkbox" checked={formData.inStock} onChange={handleChange} />
+          In stock only
+        </label>
+        <button type="submit" className="btn-secondary">
+          Apply Filters
+        </button>
+      </form>
+    </div>
+  );
+};
+
+export default ProductFilters;
+</file>
+
+<file path="frontend/src/features/products/components/ProductForm.jsx">
+import { useEffect, useState } from "react";
+
+const emptyForm = {
+  name: "",
+  category: "",
+  price: "",
+  cost: "",
+  stock: "",
+  threshold: 10,
+  barcode: ""
+};
+
+const ProductForm = ({ selectedProduct, onSubmit, onCancel }) => {
+  const [formData, setFormData] = useState(emptyForm);
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (selectedProduct) {
+      setFormData({
+        _id: selectedProduct._id,
+        name: selectedProduct.name,
+        category: selectedProduct.category,
+        price: selectedProduct.price,
+        cost: selectedProduct.cost,
+        stock: selectedProduct.stock,
+        threshold: selectedProduct.threshold,
+        barcode: selectedProduct.barcode
+      });
+      return;
+    }
+
+    setFormData(emptyForm);
+  }, [selectedProduct]);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((current) => ({ ...current, [name]: value }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setIsSubmitting(true);
+
+    const result = await onSubmit({
+      ...formData,
+      price: Number(formData.price),
+      cost: Number(formData.cost),
+      stock: Number(formData.stock),
+      threshold: Number(formData.threshold)
+    });
+
+    if (result.success) {
+      setFormData(emptyForm);
+    } else {
+      setError(result.message);
+    }
+
+    setIsSubmitting(false);
+  };
+
+  return (
+    <div className="panel-card">
+      <h3>{selectedProduct ? "Edit Product" : "Add Product"}</h3>
+      <form className="grid-form" onSubmit={handleSubmit}>
+        <input name="name" placeholder="Product name" value={formData.name} onChange={handleChange} required />
+        <input
+          name="category"
+          placeholder="Category"
+          value={formData.category}
+          onChange={handleChange}
+          required
+        />
+        <input
+          name="price"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="Price"
+          value={formData.price}
+          onChange={handleChange}
+          required
+        />
+        <input
+          name="cost"
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="Cost"
+          value={formData.cost}
+          onChange={handleChange}
+          required
+        />
+        <input
+          name="stock"
+          type="number"
+          min="0"
+          placeholder="Stock"
+          value={formData.stock}
+          onChange={handleChange}
+          required
+        />
+        <input
+          name="threshold"
+          type="number"
+          min="0"
+          placeholder="Low stock threshold"
+          value={formData.threshold}
+          onChange={handleChange}
+          required
+        />
+        <input
+          name="barcode"
+          placeholder="Barcode"
+          value={formData.barcode}
+          onChange={handleChange}
+          required
+        />
+        {error ? <p className="error-text">{error}</p> : null}
+        <div className="action-row">
+          <button type="submit" className="btn-primary" disabled={isSubmitting}>
+            {isSubmitting ? "Saving..." : selectedProduct ? "Update Product" : "Create Product"}
+          </button>
+          {selectedProduct ? (
+            <button type="button" className="btn-secondary" onClick={onCancel}>
+              Cancel
+            </button>
+          ) : null}
+        </div>
+      </form>
+    </div>
+  );
+};
+
+export default ProductForm;
+</file>
+
+<file path="frontend/src/features/products/components/ProductTable.jsx">
+const ProductTable = ({ products, onEdit, onDelete }) => {
+  if (!products.length) {
+    return <p>No products found.</p>;
+  }
+
+  return (
+    <div className="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Cost</th>
+            <th>Stock</th>
+            <th>Threshold</th>
+            <th>Status</th>
+            <th>Barcode</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.map((product) => (
+            <tr key={product._id}>
+              <td>{product.name}</td>
+              <td>{product.category}</td>
+              <td>{product.price}</td>
+              <td>{product.cost}</td>
+              <td>{product.stock}</td>
+              <td>{product.threshold}</td>
+              <td>
+                <span className={product.stock <= product.threshold ? "status-badge low" : "status-badge ok"}>
+                  {product.stock <= product.threshold ? "Low Stock" : "Healthy"}
+                </span>
+              </td>
+              <td>{product.barcode}</td>
+              <td className="action-cell">
+                <button type="button" className="table-button" onClick={() => onEdit(product)}>
+                  Edit
+                </button>
+                <button type="button" className="table-button danger" onClick={() => onDelete(product._id)}>
+                  Delete
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+export default ProductTable;
+</file>
+
+<file path="frontend/src/features/products/hooks/useProducts.js">
+import { useEffect, useState } from "react";
+import {
+  createProduct,
+  deleteProduct,
+  fetchProducts,
+  updateProduct
+} from "../services/productApi.js";
+
+const defaultFilters = {
+  search: "",
+  category: "",
+  minPrice: "",
+  maxPrice: "",
+  inStock: false
+};
+
+export const useProducts = () => {
+  const [products, setProducts] = useState([]);
+  const [filters, setFilters] = useState(defaultFilters);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadProducts = async (nextFilters = filters) => {
+    try {
+      setIsLoading(true);
+      setError("");
+      const params = {
+        ...nextFilters,
+        inStock: nextFilters.inStock ? "true" : undefined
+      };
+      const data = await fetchProducts(params);
+      setProducts(data);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Failed to load products");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadProducts(filters);
+  }, []);
+
+  const applyFilters = async (nextFilters) => {
+    setFilters(nextFilters);
+    await loadProducts(nextFilters);
+  };
+
+  const saveProduct = async (product) => {
+    try {
+      setError("");
+
+      if (product._id) {
+        await updateProduct(product._id, product);
+      } else {
+        await createProduct(product);
+      }
+
+      await loadProducts(filters);
+      return { success: true };
+    } catch (requestError) {
+      return {
+        success: false,
+        message: requestError.response?.data?.message || "Failed to save product"
+      };
+    }
+  };
+
+  const removeProduct = async (id) => {
+    try {
+      setError("");
+      await deleteProduct(id);
+      await loadProducts(filters);
+      return { success: true };
+    } catch (requestError) {
+      return {
+        success: false,
+        message: requestError.response?.data?.message || "Failed to delete product"
+      };
+    }
+  };
+
+  return {
+    products,
+    filters,
+    isLoading,
+    error,
+    applyFilters,
+    saveProduct,
+    removeProduct
+  };
+};
+</file>
+
+<file path="frontend/src/features/products/services/productApi.js">
+import { API } from "../../../services/api.js";
+
+export const fetchProducts = async (params = {}) => {
+  const response = await API.get("/products", { params });
+  return response.data.data;
+};
+
+export const createProduct = async (payload) => {
+  const response = await API.post("/products", payload);
+  return response.data.data;
+};
+
+export const updateProduct = async (id, payload) => {
+  const response = await API.patch(`/products/${id}`, payload);
+  return response.data.data;
+};
+
+export const deleteProduct = async (id) => {
+  await API.delete(`/products/${id}`);
+};
+</file>
+
+<file path="frontend/src/features/sales/services/salesApi.js">
+import { API } from "../../../services/api.js";
+
+export const fetchSalesRecords = async () => {
+  const response = await API.get("/sales");
+  return response.data.data;
+};
+
+export const fetchSaleRecord = async (billNumber) => {
+  const response = await API.get(`/sales/${billNumber}`);
+  return response.data.data;
+};
+</file>
+
+<file path="frontend/src/hooks/useDocumentTitle.js">
+import { useEffect } from "react";
+
+export const useDocumentTitle = (title) => {
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+};
+</file>
+
+<file path="frontend/src/layouts/MainLayout.jsx">
+import { useAuth } from "../context/AuthContext.jsx";
+
+const MainLayout = ({ children, currentPage, isAuthenticated, setCurrentPage }) => {
+  const { logout, user } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    setCurrentPage("login");
+  };
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <h1>Smart Inventory</h1>
+        <nav>
+          {isAuthenticated ? (
+            <>
+              <button
+                type="button"
+                className={currentPage === "dashboard" ? "nav-link active" : "nav-link"}
+                onClick={() => setCurrentPage("dashboard")}
+              >
+                Dashboard
+              </button>
+              {user?.role !== "staff" && (
+                <>
+                  <button
+                    type="button"
+                    className={currentPage === "inventory" ? "nav-link active" : "nav-link"}
+                    onClick={() => setCurrentPage("inventory")}
+                  >
+                    Inventory
+                  </button>
+                  <button
+                    type="button"
+                    className={currentPage === "products" ? "nav-link active" : "nav-link"}
+                    onClick={() => setCurrentPage("products")}
+                  >
+                    Products
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                className={currentPage === "billing" ? "nav-link active" : "nav-link"}
+                onClick={() => setCurrentPage("billing")}
+              >
+                Billing
+              </button>
+              <button
+                type="button"
+                className={currentPage === "sales" ? "nav-link active" : "nav-link"}
+                onClick={() => setCurrentPage("sales")}
+              >
+                Sales
+              </button>
+              {user?.role !== "staff" && (
+                <button
+                  type="button"
+                  className={currentPage === "reports" ? "nav-link active" : "nav-link"}
+                  onClick={() => setCurrentPage("reports")}
+                >
+                  Reports
+                </button>
+              )}
+              {(user?.role === "owner" || user?.role === "admin") && (
+                <button
+                  type="button"
+                  className={currentPage === "staff-registration" ? "nav-link active" : "nav-link"}
+                  onClick={() => setCurrentPage("staff-registration")}
+                >
+                  Manage Staff
+                </button>
+              )}
+              <button type="button" className="nav-button" onClick={handleLogout}>
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={currentPage === "login" ? "nav-link active" : "nav-link"}
+                onClick={() => setCurrentPage("login")}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                className={currentPage === "register" ? "nav-link active" : "nav-link"}
+                onClick={() => setCurrentPage("register")}
+              >
+                Register
+              </button>
+            </>
+          )}
+        </nav>
+      </header>
+      <main>{children}</main>
+    </div>
+  );
+};
+
+export default MainLayout;
+</file>
+
+<file path="frontend/src/main.jsx">
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./app/App.jsx";
+import { AuthProvider } from "./context/AuthContext.jsx";
+import "./styles/global.css";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  </React.StrictMode>
+);
+</file>
+
+<file path="frontend/src/pages/BillingPage.jsx">
+import { useState } from "react";
+import { checkoutCart, scanProductByBarcode } from "../features/billing/services/billingApi.js";
+
+const BillingPage = () => {
+  const [barcode, setBarcode] = useState("");
+  const [cart, setCart] = useState([]);
+  const [error, setError] = useState("");
+  const [isScanning, setIsScanning] = useState(false);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [billData, setBillData] = useState(null);
+
+  const handleScan = async (event) => {
+    event.preventDefault();
+
+    if (!barcode.trim()) {
+      return;
+    }
+
+    try {
+      setIsScanning(true);
+      setError("");
+      const product = await scanProductByBarcode(barcode.trim());
+
+      setCart((currentCart) => {
+        const existingItem = currentCart.find((item) => item.productId === product._id);
+
+        if (existingItem) {
+          return currentCart.map((item) =>
+            item.productId === product._id ? { ...item, quantity: item.quantity + 1 } : item
+          );
+        }
+
+        return [
+          ...currentCart,
+          {
+            productId: product._id,
+            name: product.name,
+            barcode: product.barcode,
+            price: product.price,
+            cost: product.cost,
+            stock: product.stock,
+            quantity: 1
+          }
+        ];
+      });
+
+      setBarcode("");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Scan failed");
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const updateQuantity = (productId, nextQuantity) => {
+    if (nextQuantity <= 0) {
+      setCart((currentCart) => currentCart.filter((item) => item.productId !== productId));
+      return;
+    }
+
+    setCart((currentCart) =>
+      currentCart.map((item) => (item.productId === productId ? { ...item, quantity: nextQuantity } : item))
+    );
+  };
+
+  const handleCheckout = async () => {
+    if (!cart.length) {
+      return;
+    }
+
+    try {
+      setIsCheckingOut(true);
+      setError("");
+      const result = await checkoutCart(
+        cart.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity
+        }))
+      );
+      setBillData(result);
+      setCart([]);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Checkout failed");
+    } finally {
+      setIsCheckingOut(false);
+    }
+  };
+
+  const totalBill = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const totalProfit = cart.reduce((sum, item) => sum + (item.price - item.cost) * item.quantity, 0);
+
+  return (
+    <section className="dashboard-panel">
+      <h2>Billing Counter</h2>
+      <p>Scan a barcode or type it manually, add items to the cart, then complete checkout like a supermarket biller.</p>
+      <form className="billing-scan" onSubmit={handleScan}>
+        <input
+          value={barcode}
+          onChange={(event) => setBarcode(event.target.value)}
+          placeholder="Scan or type barcode"
+        />
+        <button type="submit" className="btn-primary" disabled={isScanning}>
+          {isScanning ? "Scanning..." : "Add To Cart"}
+        </button>
+      </form>
+      {error ? <p className="error-text">{error}</p> : null}
+      <div className="billing-layout">
+        <div className="panel-card">
+          <h3>Current Cart</h3>
+          {cart.length ? (
+            <div className="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Barcode</th>
+                    <th>Price</th>
+                    <th>Qty</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cart.map((item) => (
+                    <tr key={item.productId}>
+                      <td>{item.name}</td>
+                      <td>{item.barcode}</td>
+                      <td>{item.price}</td>
+                      <td>
+                        <div className="action-row">
+                          <button
+                            type="button"
+                            className="table-button"
+                            onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                          >
+                            -
+                          </button>
+                          <span>{item.quantity}</span>
+                          <button
+                            type="button"
+                            className="table-button"
+                            onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </td>
+                      <td>{item.price * item.quantity}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p>No products in the cart yet.</p>
+          )}
+        </div>
+        <div className="panel-card">
+          <h3>Checkout Summary</h3>
+          <p>Total Bill: {totalBill}</p>
+          <p>Items Count: {cart.reduce((sum, item) => sum + item.quantity, 0)}</p>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={!cart.length || isCheckingOut}
+            onClick={handleCheckout}
+          >
+            {isCheckingOut ? "Checking Out..." : "Checkout"}
+          </button>
+        </div>
+      </div>
+      {billData ? (
+        <div className="panel-card bill-card">
+          <h3>Generated Bill</h3>
+          <p>Bill Number: {billData.billNumber}</p>
+          <p>Checkout Time: {billData.checkoutAt}</p>
+          <p>Total Amount: {billData.totalAmount}</p>
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Qty</th>
+                  <th>Unit Price</th>
+                  <th>Line Total</th>
+                  <th>Remaining Stock</th>
+                </tr>
+              </thead>
+              <tbody>
+                {billData.items.map((item) => (
+                  <tr key={`${billData.billNumber}-${item.productId}`}>
+                    <td>{item.name}</td>
+                    <td>{item.quantity}</td>
+                    <td>{item.unitPrice}</td>
+                    <td>{item.lineTotal}</td>
+                    <td>{item.remainingStock}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+};
+
+export default BillingPage;
+</file>
+
+<file path="frontend/src/pages/DashboardPage.jsx">
+import { useEffect, useState } from "react";
+import { Bar, Line } from "react-chartjs-2";
+import {
+  BarElement,
+  CategoryScale,
+  Chart as ChartJS,
+  Legend,
+  LineElement,
+  LinearScale,
+  PointElement,
+  Title,
+  Tooltip
+} from "chart.js";
+import { useAuth } from "../context/AuthContext.jsx";
+import {
+  fetchDailySalesReport,
+  fetchTopProductsReport,
+  fetchTotalProfitReport
+} from "../features/reports/services/reportsApi.js";
+
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend);
+
+const DashboardPage = ({ setCurrentPage }) => {
+  const { user } = useAuth();
+  const [summary, setSummary] = useState(null);
+  const [dailySales, setDailySales] = useState([]);
+  const [topProducts, setTopProducts] = useState([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const loadDashboard = async () => {
+      try {
+        setError("");
+        const [summaryData, dailyData, topProductsData] = await Promise.all([
+          fetchTotalProfitReport(),
+          fetchDailySalesReport(),
+          fetchTopProductsReport()
+        ]);
+        setSummary(summaryData);
+        setDailySales(dailyData.slice(-7));
+        setTopProducts(topProductsData.slice(0, 5));
+      } catch (requestError) {
+        setError(requestError.response?.data?.message || "Failed to load dashboard data");
+      }
+    };
+
+    loadDashboard();
+  }, []);
+
+  const salesTrendData = {
+    labels: dailySales.map((item) => `${item._id.day}/${item._id.month}`),
+    datasets: [
+      {
+        label: "Sales Trend",
+        data: dailySales.map((item) => item.totalSales),
+        borderColor: "#fca311",
+        backgroundColor: "rgba(252, 163, 17, 0.2)",
+        tension: 0.35
+      }
+    ]
+  };
+
+  const topProductsData = {
+    labels: topProducts.map((item) => item.productName),
+    datasets: [
+      {
+        label: "Top Products",
+        data: topProducts.map((item) => item.totalQuantitySold),
+        backgroundColor: ["#14213d", "#fca311", "#e76f51", "#2a9d8f", "#8d99ae"]
+      }
+    ]
+  };
+
+  return (
+    <section className="dashboard-panel">
+      <h2>Dashboard</h2>
+      <p>Inventory dashboard with cards, low stock visibility, and sales charts.</p>
+      <div className="info-card">
+        <p>Name: {user?.name}</p>
+        <p>Email: {user?.email}</p>
+        <p>Role: {user?.role}</p>
+      </div>
+      {error ? <p className="error-text">{error}</p> : null}
+      {summary ? (
+        <>
+          <div className="stats-grid">
+            <div className="stats-card">
+              <span>Total Products</span>
+              <strong>{summary.totalProducts}</strong>
+            </div>
+            <div className="stats-card">
+              <span>Total Sales</span>
+              <strong>{summary.totalSales}</strong>
+            </div>
+            <div className="stats-card">
+              <span>Total Profit</span>
+              <strong>{summary.totalProfit}</strong>
+            </div>
+            <div className="stats-card">
+              <span>Low Stock Alerts</span>
+              <strong>{summary.lowStockAlertsCount}</strong>
+            </div>
+          </div>
+          <div className="charts-grid">
+            <div className="panel-card">
+              <h3>Sales Trend</h3>
+              <Line data={salesTrendData} />
+            </div>
+            <div className="panel-card">
+              <h3>Top Products</h3>
+              <Bar data={topProductsData} />
+            </div>
+          </div>
+          <div className="panel-card">
+            <h3>Low Stock Alerts</h3>
+            {summary.lowStockAlerts.length ? (
+              <div className="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Barcode</th>
+                      <th>Stock</th>
+                      <th>Threshold</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.lowStockAlerts.map((alert) => (
+                      <tr key={alert._id}>
+                        <td>{alert.productName}</td>
+                        <td>{alert.barcode}</td>
+                        <td>{alert.currentStock}</td>
+                        <td>{alert.threshold}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p>No low stock alerts right now.</p>
+            )}
+          </div>
+        </>
+      ) : (
+        <p>Loading dashboard...</p>
+      )}
+      <button type="button" className="btn-primary" onClick={() => setCurrentPage("inventory")}>
+        Open Inventory
+      </button>
+      <button type="button" className="btn-secondary" onClick={() => setCurrentPage("products")}>
+        Manage Products
+      </button>
+      <button type="button" className="btn-secondary" onClick={() => setCurrentPage("billing")}>
+        Open Billing Counter
+      </button>
+      <button type="button" className="btn-secondary" onClick={() => setCurrentPage("sales")}>
+        View Sales Records
+      </button>
+      <button type="button" className="btn-secondary" onClick={() => setCurrentPage("reports")}>
+        Open Reports
+      </button>
+    </section>
+  );
+};
+
+export default DashboardPage;
+</file>
+
+<file path="frontend/src/pages/InventoryPage.jsx">
+import InventoryTable from "../features/inventory/components/InventoryTable";
+import { useInventory } from "../features/inventory/hooks/useInventory";
+
+const InventoryPage = () => {
+  const { items, isLoading, error } = useInventory();
+
+  return (
+    <section className="dashboard-panel">
+      <h2>Inventory</h2>
+      <p>This request sends the JWT token automatically in the `Authorization` header.</p>
+      {isLoading && <p>Loading inventory...</p>}
+      {error && <p className="error-text">{error}</p>}
+      {!isLoading && !error && <InventoryTable items={items} />}
+    </section>
+  );
+};
+
+export default InventoryPage;
+</file>
+
+<file path="frontend/src/pages/LoginPage.jsx">
+import { useState } from "react";
+import { useAuth } from "../context/AuthContext.jsx";
+
+const LoginPage = ({ setCurrentPage }) => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const { login } = useAuth();
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setLoading(true);
+
+    const result = await login(email, password);
+
+    if (result.success) {
+      setCurrentPage("dashboard");
+    } else {
+      setError(result.message);
+    }
+
+    setLoading(false);
+  };
+
+  return (
+    <section className="auth-section">
+      <div className="auth-card">
+        <h2>Login</h2>
+        <p>Sign in to test JWT auth and protected inventory requests.</p>
+        <form className="auth-form" onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label>Email:</label>
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          </div>
+          <div className="form-group">
+            <label>Password:</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </div>
+          {error ? <p className="error-text">{error}</p> : null}
+          <button type="submit" disabled={loading} className="btn-primary">
+            {loading ? "Logging in..." : "Login"}
+          </button>
+        </form>
+        <p>
+          Need an account?{" "}
+          <button type="button" className="inline-button" onClick={() => setCurrentPage("register")}>
+            Register
+          </button>
+        </p>
+      </div>
+    </section>
+  );
+};
+
+export default LoginPage;
+</file>
+
+<file path="frontend/src/pages/ProductsPage.jsx">
+import { useState } from "react";
+import ProductFilters from "../features/products/components/ProductFilters.jsx";
+import ProductForm from "../features/products/components/ProductForm.jsx";
+import ProductTable from "../features/products/components/ProductTable.jsx";
+import { useProducts } from "../features/products/hooks/useProducts.js";
+
+const ProductsPage = () => {
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const { products, filters, isLoading, error, applyFilters, saveProduct, removeProduct } = useProducts();
+
+  const handleSave = async (product) => {
+    const result = await saveProduct(product);
+
+    if (result.success) {
+      setSelectedProduct(null);
+    }
+
+    return result;
+  };
+
+  const handleDelete = async (id) => {
+    const confirmed = window.confirm("Delete this product?");
+
+    if (!confirmed) {
+      return;
+    }
+ 
+    await removeProduct(id);
+  };
+
+  return (
+    <section className="dashboard-panel">
+      <h2>Products</h2>
+      <p>Create, edit, delete, and filter products using the protected `/api/products` APIs.</p>
+      <div className="product-grid">
+        <ProductForm
+          selectedProduct={selectedProduct}
+          onSubmit={handleSave}
+          onCancel={() => setSelectedProduct(null)}
+        />
+        <ProductFilters currentFilters={filters} onApply={applyFilters} />
+      </div>
+      {error ? <p className="error-text">{error}</p> : null}
+      {isLoading ? (
+        <p>Loading products...</p>
+      ) : (
+        <ProductTable products={products} onEdit={setSelectedProduct} onDelete={handleDelete} />
+      )}
+    </section>
+  );
+};
+
+export default ProductsPage;
+</file>
+
+<file path="frontend/src/pages/RegisterPage.jsx">
+import { useState } from "react";
+import { useAuth } from "../context/AuthContext.jsx";
+
+const RegisterPage = ({ setCurrentPage }) => {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState("staff");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
+  const { register } = useAuth();
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    setLoading(true);
+
+    const result = await register({ name, email, password, role });
+
+    if (result.success) {
+      setSuccess("Registration complete. You can log in now.");
+      setTimeout(() => {
+        setCurrentPage("login");
+      }, 600);
+    } else {
+      setError(result.message);
+    }
+
+    setLoading(false);
+  };
+
+  return (
+    <section className="auth-section">
+      <div className="auth-card">
+        <h2>Register</h2>
+        <p>Create a user, then log in to open protected pages.</p>
+        <form className="auth-form" onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label>Name:</label>
+            <input value={name} onChange={(event) => setName(event.target.value)} required />
+          </div>
+          <div className="form-group">
+            <label>Email:</label>
+            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          </div>
+          <div className="form-group">
+            <label>Password:</label>
+            <input
+              type="password"
+              minLength="6"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </div>
+          <div className="form-group">
+            <label>Role:</label>
+            <select value={role} onChange={(event) => setRole(event.target.value)}>
+              <option value="staff">Staff</option>
+              <option value="owner">Owner</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          {error ? <p className="error-text">{error}</p> : null}
+          {success ? <p className="success-text">{success}</p> : null}
+          <button type="submit" disabled={loading} className="btn-primary">
+            {loading ? "Registering..." : "Register"}
+          </button>
+        </form>
+        <p>
+          Already have an account?{" "}
+          <button type="button" className="inline-button" onClick={() => setCurrentPage("login")}>
+            Login
+          </button>
+        </p>
+      </div>
+    </section>
+  );
+};
+
+export default RegisterPage;
+</file>
+
+<file path="frontend/src/pages/SalesPage.jsx">
+import { useEffect, useState } from "react";
+import { fetchSaleRecord, fetchSalesRecords } from "../features/sales/services/salesApi.js";
+
+const SalesPage = () => {
+  const [sales, setSales] = useState([]);
+  const [selectedSale, setSelectedSale] = useState(null);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  const loadSales = async () => {
+    try {
+      setIsLoading(true);
+      setError("");
+      const data = await fetchSalesRecords();
+      setSales(data);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Failed to load sales records");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSales();
+  }, []);
+
+  const handleSelect = async (billNumber) => {
+    try {
+      setError("");
+      const data = await fetchSaleRecord(billNumber);
+      setSelectedSale(data);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Failed to load bill details");
+    }
+  };
+
+  return (
+    <section className="dashboard-panel">
+      <h2>Sales Records</h2>
+      <p>Each completed checkout updates the sales records. Use this page to verify bill totals, profit, and sold items.</p>
+      {error ? <p className="error-text">{error}</p> : null}
+      {isLoading ? (
+        <p>Loading sales records...</p>
+      ) : (
+        <div className="billing-layout">
+          <div className="panel-card">
+            <h3>Recent Bills</h3>
+            {sales.length ? (
+              <div className="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Bill Number</th>
+                      <th>Date</th>
+                      <th>Total</th>
+                      <th>Profit</th>
+                      <th>Items</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sales.map((sale) => (
+                      <tr key={sale.billNumber}>
+                        <td>{sale.billNumber}</td>
+                        <td>{new Date(sale.checkoutAt).toLocaleString()}</td>
+                        <td>{sale.totalAmount}</td>
+                        <td>{sale.totalProfit}</td>
+                        <td>{sale.totalItems}</td>
+                        <td>
+                          <button type="button" className="table-button" onClick={() => handleSelect(sale.billNumber)}>
+                            View
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p>No sales records yet.</p>
+            )}
+          </div>
+          <div className="panel-card">
+            <h3>Bill Details</h3>
+            {selectedSale ? (
+              <>
+                <p>Bill Number: {selectedSale.billNumber}</p>
+                <p>Checkout Time: {new Date(selectedSale.checkoutAt).toLocaleString()}</p>
+                <p>Total Amount: {selectedSale.totalAmount}</p>
+                <p>Total Profit: {selectedSale.totalProfit}</p>
+                <div className="table-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Barcode</th>
+                        <th>Qty</th>
+                        <th>Unit Price</th>
+                        <th>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedSale.products.map((product) => (
+                        <tr key={`${selectedSale.billNumber}-${product.productId}`}>
+                          <td>{product.productName}</td>
+                          <td>{product.barcode}</td>
+                          <td>{product.quantity}</td>
+                          <td>{product.unitPrice}</td>
+                          <td>{product.totalPrice}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <p>Select a bill to inspect its sales record.</p>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};
+
+export default SalesPage;
+</file>
+
+<file path="frontend/src/services/api.js">
+import axios from "axios";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+export const API = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    "Content-Type": "application/json"
+  }
+});
+
+API.interceptors.request.use((config) => {
+  const token = window.localStorage.getItem("smart_inventory_token");
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
+  return config;
+});
+
+API.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      window.localStorage.removeItem("smart_inventory_token");
+      window.localStorage.removeItem("smart_inventory_user");
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+export const authAPI = {
+  register: (payload) => API.post("/auth/register", payload),
+  login: (email, password) => API.post("/auth/login", { email, password }),
+  registerStaff: (payload) => API.post("/auth/register-staff", payload),
+  deregisterStaff: (payload) => API.delete("/auth/deregister-staff", { data: payload })
+};
+
+export const inventoryAPI = {
+  list: () => API.get("/inventory")
+};
+
+export const productsAPI = {
+  list: (params) => API.get("/products", { params }),
+  create: (payload) => API.post("/products", payload),
+  update: (id, payload) => API.patch(`/products/${id}`, payload),
+  remove: (id) => API.delete(`/products/${id}`)
+};
+</file>
+
+<file path="frontend/src/styles/global.css">
+:root {
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #14213d;
+  background:
+    radial-gradient(circle at top left, rgba(244, 162, 97, 0.3), transparent 30%),
+    linear-gradient(180deg, #fefae0 0%, #f8f4e3 100%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  background: #14213d;
+  color: #fefae0;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.topbar nav {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.nav-link {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.nav-link.active,
+.nav-link:hover {
+  opacity: 1;
+}
+
+.nav-button,
+.btn-primary {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.7rem 1rem;
+  background: #fca311;
+  color: #14213d;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-secondary,
+.table-button {
+  border: 1px solid #d6d3c4;
+  border-radius: 999px;
+  padding: 0.7rem 1rem;
+  background: #fff7db;
+  color: #14213d;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+.dashboard-panel,
+.auth-card {
+  border: 1px solid rgba(20, 33, 61, 0.12);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 20px 60px rgba(20, 33, 61, 0.08);
+}
+
+.dashboard-panel {
+  padding: 1.5rem;
+}
+
+.auth-section {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 120px);
+}
+
+.auth-card {
+  width: min(100%, 460px);
+  padding: 1.5rem;
+}
+
+.auth-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-group {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.auth-form input,
+.auth-form select {
+  width: 100%;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid #d6d3c4;
+}
+
+.inline-button {
+  border: 0;
+  background: transparent;
+  color: #9a3412;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.info-card {
+  margin: 1rem 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #fff7db;
+  border: 1px solid #f4d58d;
+}
+
+.product-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin-bottom: 1.25rem;
+}
+
+.panel-card {
+  padding: 1rem;
+  border: 1px solid rgba(20, 33, 61, 0.12);
+  border-radius: 1rem;
+  background: #fffdfa;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.stats-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin: 1rem 0;
+}
+
+.stats-card {
+  padding: 1rem;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #14213d, #223b67);
+  color: #fefae0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.stats-card span {
+  opacity: 0.8;
+}
+
+.stats-card strong {
+  font-size: 1.6rem;
+}
+
+.charts-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  margin: 1rem 0;
+}
+
+.billing-scan {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  flex-wrap: wrap;
+}
+
+.billing-scan input {
+  flex: 1 1 280px;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid #d6d3c4;
+}
+
+.billing-layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 2fr 1fr;
+  margin-bottom: 1rem;
+}
+
+.grid-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.grid-form input,
+.grid-form select {
+  width: 100%;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid #d6d3c4;
+}
+
+.action-row,
+.action-cell {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.table-button.danger {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.status-badge.low {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-badge.ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.bill-card {
+  margin-top: 1rem;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.error-text {
+  color: #b91c1c;
+}
+
+.success-text {
+  color: #166534;
+}
+
+@media (max-width: 640px) {
+  main {
+    padding: 1rem;
+  }
+
+  .auth-card,
+  .dashboard-panel {
+    padding: 1rem;
+  }
+
+  .billing-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .page-header {
+    align-items: stretch;
+  }
+}
+</file>
+
+<file path="frontend/src/utils/currency.js">
+export const formatCurrency = (value) => {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD"
+  }).format(value);
+};
+</file>
+
+<file path="frontend/vite.config.js">
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 5173,
+    host: true
+  }
+});
+</file>
+
+<file path="README.md">
+# Smart Business Inventory Management System
+
+Production-ready MERN project scaffold with a separated frontend and backend.
+
+## Structure
+
+- `frontend`: React + Vite client
+- `backend`: Node.js + Express API with MongoDB (Mongoose)
+
+## Quick Start
+
+1. Backend setup
+   - `cd backend`
+   - `npm install`
+   - `Copy-Item .env.example .env`
+   - `npm run dev`
+2. Frontend setup
+   - `cd frontend`
+   - `npm install`
+   - `Copy-Item .env.example .env`
+   - `npm run dev`
+</file>
+
+</files>
